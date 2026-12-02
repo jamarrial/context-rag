@@ -1,0 +1,30 @@
+[project]
+name = "context-rag"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi[standard]",
+    "sqlalchemy[asyncio]",
+    "psycopg[binary,pool]",
+    "alembic",
+    "pgvector",
+    "pydantic-settings",
+    "pyjwt",
+    "pwdlib[argon2]",
+    "sentence-transformers",
+    "langgraph",
+    "langgraph-checkpoint-postgres",
+    "langchain",
+    "pydantic-ai-slim[openai,anthropic]>=2.5",
+    "mlflow>=3.11",
+    "docling",
+    "pandas",
+    "openpyxl",
+]
+
+[dependency-groups]
+dev = ["pytest", "streamlit", "psycopg2-binary"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
