@@ -1,0 +1,9 @@
+# Which model does each job use?
+# Candidates are tried in order: the first is the default, the rest are fallbacks.
+# Model names live here.
+
+[aliases.evaluator]
+candidates = ["anthropic:claude-haiku-5-5"]
+
+[aliases.rule_compiler]
+candidates = ["anthropic:claude-sonnet-5-5"]

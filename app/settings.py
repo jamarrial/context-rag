@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     database_url: str
     mlflow_tracking_uri: str = "http://127.0.0.1:5000"
     ollama_base_url: str = "http://localhost:11434/v1"
-    ollama_model: str = "gemma4:e2b"
+    anthropic_api_key: str
 
 
 settings = Settings()
