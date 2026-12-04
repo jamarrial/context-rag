@@ -22,6 +22,7 @@ dependencies = [
     "openpyxl",
     "python-dotenv>=1.2.4",
     "huggingface-hub>=2.5.0",
+    "fastmcp>=4.2.6",
 ]
 
 [dependency-groups]

@@ -2,6 +2,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import SecretStr
 
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
@@ -23,7 +24,7 @@ class Settings(BaseSettings):
     mlflow_tracking_uri: str = "http://127.0.0.1:5000"
     mlflow_backend_store_uri: str | None = None
     ollama_base_url: str = "http://localhost:11434/v1"
-    anthropic_api_key: str
+    anthropic_api_key: SecretStr
 
 
 settings = Settings()
