@@ -7,3 +7,9 @@ candidates = ["anthropic:claude-haiku-5-5"]
 
 [aliases.rule_compiler]
 candidates = ["anthropic:claude-sonnet-5-5"]
+
+# Retrieval models run in-process. `uv run poe models` downloads them.
+# Changing the embedder means re-embedding every chunk.
+[retrieval]
+embedder = "Qwen/Qwen3-Embedding-0.6B"
+reranker = "BAAI/bge-reranker-v2-m3"

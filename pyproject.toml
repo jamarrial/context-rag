@@ -60,7 +60,7 @@ docstring-code-format = true
 python_version = "3.13"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["app"]
+files = ["app", "ops"]
 
 [tool.pydantic-mypy]
 init_forbid_extra = true
@@ -70,6 +70,31 @@ warn_required_dynamic_aliases = true
 # Commands. Run one with `uv run poe <task>`; list them with `uv run poe`.
 # Tasks whose name starts with an underscore are steps of another task.
 
+[tool.poe.tasks.bootstrap]
+help = "Build this machine's state: environment file, database, migrations, models"
+sequence = ["doctor", "env", "up", "migrate", "models", "check-db", "_kit-optional"]
+
+[tool.poe.tasks.doctor]
+help = "Check Podman, the Compose provider and the project's ports"
+cmd = "python -m ops.doctor"
+
+[tool.poe.tasks.env]
+help = "Create .env from .env.example. Never overwrites an existing .env"
+cmd = "python -m ops.make_env"
+
+[tool.poe.tasks.up]
+help = "Start PostgreSQL, wait for it, and create the MLflow database"
+sequence = ["_compose-up", "_wait-db", "_ensure-db"]
+
+[tool.poe.tasks._compose-up]
+cmd = "podman compose up --detach"
+
+[tool.poe.tasks._wait-db]
+cmd = "python -m ops.wait_db"
+
+[tool.poe.tasks._ensure-db]
+cmd = "python -m ops.ensure_db"
+
 [tool.poe.tasks.down]
 help = "Stop and remove the PostgreSQL container. Data stays in its volume"
 cmd = "podman compose down"
@@ -78,8 +103,20 @@ cmd = "podman compose down"
 help = "Apply database migrations"
 cmd = "alembic upgrade head"
 
+[tool.poe.tasks.models]
+help = "Download the retrieval models named in app/llm/models.toml"
+cmd = "python -m ops.pull_models"
+
+[tool.poe.tasks.kit]
+help = "Install the agent-kit plugin for Claude Code"
+cmd = "claude plugin install agent-kit@agent-kit-catalog --scope project"
+
 # bootstrap must finish on a machine without Claude Code, so it runs the
 # install through this reference, which ignores a failure.
+[tool.poe.tasks._kit-optional]
+ref = "kit"
+ignore_fail = true
+
 [tool.poe.tasks.mlflow]
 help = "Start the MLflow server on 127.0.0.1:5000"
 cmd = "mlflow server --host 127.0.0.1 --port 5000"
@@ -129,7 +166,3 @@ sequence = [
 [tool.poe.tasks.psql]
 help = "Open psql in the database container"
 cmd = "podman compose exec postgres psql -U postgres -d rag"
-
-[tool.poe.tasks.up]
-help = "Start PostgreSQL in its container"
-cmd = "podman compose up --detach"
