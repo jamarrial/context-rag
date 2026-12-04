@@ -70,6 +70,10 @@ warn_required_dynamic_aliases = true
 # Commands. Run one with `uv run poe <task>`; list them with `uv run poe`.
 # Tasks whose name starts with an underscore are steps of another task.
 
+[tool.poe.tasks.down]
+help = "Stop and remove the PostgreSQL container. Data stays in its volume"
+cmd = "podman compose down"
+
 [tool.poe.tasks.migrate]
 help = "Apply database migrations"
 cmd = "alembic upgrade head"
@@ -121,3 +125,11 @@ sequence = [
     { cmd = "ruff check ." },
     { cmd = "mypy" },
 ]
+
+[tool.poe.tasks.psql]
+help = "Open psql in the database container"
+cmd = "podman compose exec postgres psql -U postgres -d rag"
+
+[tool.poe.tasks.up]
+help = "Start PostgreSQL in its container"
+cmd = "podman compose up --detach"
