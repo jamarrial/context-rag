@@ -1,0 +1,33 @@
+# Local infrastructure. Start it with `uv run poe up`.
+# The container and volume names live here and nowhere else.
+name: context-rag
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: rag-postgres
+    ports:
+      # Loopback only: the database is not reachable from the network.
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: rag
+      # Read from .env in this folder. PostgreSQL applies it only when it first
+      # creates the data volume. Left without a required-variable check so that
+      # `ps` and `down` still work when .env is absent.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      # Correct for PostgreSQL 17. From 18 on the image expects the volume at
+      # /var/lib/postgresql, so change this line together with the image tag.
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  pgdata:
+    # A fixed name, so the volume is not prefixed with the project name.
+    name: rag-pgdata

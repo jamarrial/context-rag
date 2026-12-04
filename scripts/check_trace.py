@@ -1,5 +1,6 @@
 import asyncio
 from dataclasses import dataclass
+from typing import NotRequired
 
 import mlflow
 from langgraph.graph import END, START, StateGraph
@@ -29,17 +30,19 @@ agent = Agent(output_type=Verdict)
 
 class State(TypedDict):
     question: str
-    satisfied: bool
-    answered_by: str
+    # Absent until the evaluate node has run.
+    satisfied: NotRequired[bool]
+    answered_by: NotRequired[str]
 
 
 @dataclass
 class RunModels:
     """The models this run may use, resolved once before the graph starts."""
+
     evaluator: list[str]
 
 
-async def evaluate(state: State, runtime: Runtime[RunModels]):
+async def evaluate(state: State, runtime: Runtime[RunModels]) -> dict[str, object]:
     candidates = runtime.context.evaluator
     model = candidates[0] if len(candidates) == 1 else FallbackModel(*candidates)
     with mlflow.start_span(name="gateway_call") as span:

@@ -1,5 +1,10 @@
 .venv/
 .env
+.env.*
+!.env.example
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
 mlflow.db
 mlruns/
 mlartifacts/

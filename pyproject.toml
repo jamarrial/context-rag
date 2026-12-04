@@ -20,11 +20,154 @@ dependencies = [
     "docling",
     "pandas",
     "openpyxl",
+    "python-dotenv>=1.2.4",
+    "huggingface-hub>=2.5.0",
 ]
 
 [dependency-groups]
-dev = ["pytest", "streamlit", "psycopg2-binary"]
+dev = [
+    "pytest",
+    "streamlit",
+    "psycopg2-binary",
+    "poethepoet>=0.49.0",
+    "ruff>=0.17.6",
+    "mypy>=2.4.1",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.ruff]
+# The baseline migration is already applied and is never edited.
+extend-exclude = ["migrations/versions/cd6a80c63469_baseline.py"]
+# Keep the exclusion when an editor or a hook passes that path directly.
+force-exclude = true
+
+[tool.ruff.lint]
+# Adds whole rule families to Ruff's default set. `select` would replace it.
+extend-select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "ASYNC", "FAST"]
+# The formatter owns line length.
+ignore = ["E501"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app", "ops", "scripts", "main.py"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+# Commands. Run one with `uv run poe <task>`; list them with `uv run poe`.
+# Tasks whose name starts with an underscore are steps of another task.
+
+[tool.poe.tasks.bootstrap]
+help = "Build this machine's state: environment file, database, migrations, models"
+sequence = ["doctor", "env", "up", "migrate", "models", "check-db", "_kit-optional"]
+
+[tool.poe.tasks.doctor]
+help = "Check Podman, the Compose provider and the project's ports"
+cmd = "python -m ops.doctor"
+
+[tool.poe.tasks.env]
+help = "Create .env from .env.example. Never overwrites an existing .env"
+cmd = "python -m ops.make_env"
+
+[tool.poe.tasks.up]
+help = "Start PostgreSQL, wait for it, and create the MLflow database"
+sequence = ["_compose-up", "_wait-db", "_ensure-db"]
+
+[tool.poe.tasks._compose-up]
+cmd = "podman compose up --detach"
+
+[tool.poe.tasks._wait-db]
+cmd = "python -m ops.wait_db"
+
+[tool.poe.tasks._ensure-db]
+cmd = "python -m ops.ensure_db"
+
+[tool.poe.tasks.down]
+help = "Stop and remove the PostgreSQL container. Data stays in its volume"
+cmd = "podman compose down"
+
+[tool.poe.tasks.migrate]
+help = "Apply database migrations"
+cmd = "alembic upgrade head"
+
+[tool.poe.tasks.models]
+help = "Download the retrieval models named in app/llm/models.toml"
+cmd = "python -m ops.pull_models"
+
+# `--marketplace` adds the kit's marketplace when this machine does not know it
+# yet and reuses it otherwise, so the task works on a fresh machine and is safe
+# to rerun. Needs Claude Code 2.1.292 or later. The source repeats the one in
+# .claude/settings.json: change both together.
+[tool.poe.tasks.kit]
+help = "Install the agent-kit plugin for Claude Code"
+cmd = "claude plugin install agent-kit --marketplace jamarrial/agent-kit --scope project"
+
+# bootstrap must finish on a machine without Claude Code, so it runs the
+# install through this reference, which ignores a failure.
+[tool.poe.tasks._kit-optional]
+ref = "kit"
+ignore_fail = true
+
+[tool.poe.tasks.mlflow]
+help = "Start the MLflow server on 127.0.0.1:5000"
+cmd = "mlflow server --host 127.0.0.1 --port 5000"
+# The server is not project code, so it gets MLFLOW_BACKEND_STORE_URI from here.
+envfile = ".env"
+
+[tool.poe.tasks.api]
+help = "Start the API with reload on 127.0.0.1:8000"
+cmd = "fastapi dev main.py --port 8000"
+
+[tool.poe.tasks.ui]
+help = "Start the Streamlit client on 127.0.0.1:8501"
+cmd = "streamlit run ui/app.py --server.headless true --server.address 127.0.0.1 --server.port 8501"
+
+[tool.poe.tasks.dev]
+help = "Run MLflow, the API and the client together. One failure stops all three"
+parallel = ["mlflow", "api", "ui"]
+
+[tool.poe.tasks.check]
+help = "Verify the stack. Needs `dev` running and an API key in .env"
+sequence = ["check-db", "check-models", "check-trace", "test"]
+
+[tool.poe.tasks.check-db]
+help = "Check the database connection and the vector extension"
+cmd = "python -m scripts.check_db"
+
+[tool.poe.tasks.check-models]
+help = "Load the retrieval models and rank two sample texts"
+cmd = "python -m scripts.check_models"
+
+[tool.poe.tasks.check-trace]
+help = "Send one model call through the graph and record its trace in MLflow"
+cmd = "python -m scripts.check_trace"
+
+[tool.poe.tasks.test]
+help = "Run the test suite"
+cmd = "pytest"
+
+[tool.poe.tasks.lint]
+help = "Check formatting, lint rules and types. Changes nothing"
+sequence = [
+    { cmd = "ruff format --check ." },
+    { cmd = "ruff check ." },
+    { cmd = "mypy" },
+]
+
+[tool.poe.tasks.psql]
+help = "Open psql in the database container"
+cmd = "podman compose exec postgres psql -U postgres -d rag"
+
+[tool.poe.tasks.reset]
+help = "Remove setup state. Flags: --data, --all, --env, --models, --yes"
+cmd = "python -m ops.reset"
