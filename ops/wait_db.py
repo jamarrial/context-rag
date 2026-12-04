@@ -26,10 +26,11 @@ INTERVAL_S = 1.0
 ATTEMPT_TIMEOUT_S = 2
 
 PASSWORD_FIX = (
-    "PostgreSQL rejected the password in DATABASE_URL. The data volume was created "
-    "under a different .env, and PostgreSQL sets its password only once. "
-    "Fix: `uv run poe reset --data`, then `uv run poe bootstrap`. This deletes the "
-    "database contents."
+    "PostgreSQL rejected the password in DATABASE_URL. Most likely the data volume "
+    "was created under a different .env: PostgreSQL sets its password only once. "
+    "Run `uv run poe doctor` to confirm the port belongs to this project. If it "
+    "does, fix it with `uv run poe reset --data`, then `uv run poe bootstrap`. "
+    "That deletes the database contents."
 )
 
 

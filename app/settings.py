@@ -14,7 +14,10 @@ load_dotenv(ENV_FILE)
 class Settings(BaseSettings):
     """Secrets and addresses. Model names live in the catalog, not here."""
 
-    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
+    # hide_input_in_errors keeps secrets out of a validation error's message.
+    model_config = SettingsConfigDict(
+        env_file=ENV_FILE, extra="ignore", hide_input_in_errors=True
+    )
 
     database_url: str
     mlflow_tracking_uri: str = "http://127.0.0.1:5000"

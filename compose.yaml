@@ -17,6 +17,8 @@ services:
       # `ps` and `down` still work when .env is absent.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
+      # Correct for PostgreSQL 17. From 18 on the image expects the volume at
+      # /var/lib/postgresql, so change this line together with the image tag.
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]

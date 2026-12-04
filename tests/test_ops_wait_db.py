@@ -57,7 +57,7 @@ def test_retries_until_the_database_accepts_connections() -> None:
     assert clock.now == 3.0
 
 
-def test_stops_with_the_reset_instruction_when_time_runs_out() -> None:
+def test_stops_with_the_last_error_when_time_runs_out() -> None:
     clock = FakeClock()
 
     with pytest.raises(SetupError, match="did not accept connections") as raised:

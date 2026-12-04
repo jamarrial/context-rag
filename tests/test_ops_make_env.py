@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from ops import make_env as make_env_module
 from ops._shared import SetupError
 from ops.make_env import PLACEHOLDER, make_env, variable_names
 
@@ -93,3 +94,48 @@ def test_variable_names_ignores_comments_and_accepts_export() -> None:
     text = "# NOT_A_NAME=1\nexport FIRST=1\n  SECOND = 2\n\nTHIRD=\n"
 
     assert variable_names(text) == ["FIRST", "SECOND", "THIRD"]
+
+
+def test_a_pasted_placeholder_is_reported_as_unfilled(root: Path) -> None:
+    (root / ".env").write_text(
+        f"POSTGRES_PASSWORD={PLACEHOLDER}\nDATABASE_URL=postgresql+psycopg://postgres:real@h/rag\n",
+        encoding="utf-8",
+    )
+
+    result = make_env(root)
+
+    assert result.unfilled == ["POSTGRES_PASSWORD"]
+    assert "POSTGRES_PASSWORD" in result.blocking
+
+
+def test_missing_database_values_block_but_missing_api_keys_do_not(root: Path) -> None:
+    (root / ".env").write_text(
+        "DATABASE_URL=postgresql+psycopg://postgres:real@h/rag\n", encoding="utf-8"
+    )
+
+    result = make_env(root)
+
+    assert result.blocking == ["POSTGRES_PASSWORD", "MLFLOW_BACKEND_STORE_URI"]
+    assert "ANTHROPIC_API_KEY" in result.missing
+    assert "ANTHROPIC_API_KEY" not in result.blocking
+
+
+def test_step_stops_bootstrap_when_the_database_password_is_missing(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (root / ".env").write_text("ANTHROPIC_API_KEY=sk-test\n", encoding="utf-8")
+    monkeypatch.setattr(make_env_module, "ROOT", root)
+
+    assert make_env_module.main() == 1
+    captured = capsys.readouterr()
+    assert "POSTGRES_PASSWORD" in captured.err
+    assert "sk-test" not in captured.out + captured.err
+
+
+def test_step_succeeds_on_a_fresh_folder(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(make_env_module, "ROOT", root)
+
+    assert make_env_module.main() == 0
+    assert make_env_module.main() == 0

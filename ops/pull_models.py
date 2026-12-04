@@ -7,10 +7,16 @@ none at all when the Hub cannot be reached. Run as ``uv run poe models``.
 from collections.abc import Callable
 
 from huggingface_hub import snapshot_download
-from huggingface_hub.errors import IncompleteSnapshotError, LocalEntryNotFoundError
+from huggingface_hub.errors import (
+    HfHubHTTPError,
+    IncompleteSnapshotError,
+    LocalEntryNotFoundError,
+    RepositoryNotFoundError,
+)
 
-from app.llm.catalog import load_catalog
-from ops._shared import SetupError, report, run_step
+from ops._shared import SetupError, load_retrieval_models, report, run_step
+
+RETRY = "Then run `uv run poe models` again."
 
 
 def pull_model(
@@ -22,24 +28,35 @@ def pull_model(
         The folder that holds the cached snapshot.
 
     Raises:
-        SetupError: The Hub cannot be reached and the model is missing or incomplete.
+        SetupError: The model cannot be found, or cannot be downloaded and is
+            missing or incomplete in the cache.
     """
     try:
         return download(repo_id)
     except IncompleteSnapshotError as error:
         raise SetupError(
-            f"`{repo_id}` is only partly downloaded and the Hugging Face Hub cannot be "
-            "reached. Connect to the network and run `uv run poe models` again."
+            f"`{repo_id}` is only partly downloaded and the Hugging Face Hub cannot "
+            f"be reached. Connect to the network. {RETRY}"
         ) from error
     except LocalEntryNotFoundError as error:
         raise SetupError(
-            f"`{repo_id}` is not in the local cache and the Hugging Face Hub cannot be "
-            "reached. Connect to the network and run `uv run poe models` again."
+            f"`{repo_id}` is not in the local cache and the Hugging Face Hub cannot "
+            f"be reached. Connect to the network. {RETRY}"
+        ) from error
+    except RepositoryNotFoundError as error:
+        raise SetupError(
+            f"`{repo_id}` was not found on the Hugging Face Hub, or it needs a login. "
+            "Check the name in app/llm/models.toml."
+        ) from error
+    except (HfHubHTTPError, OSError) as error:
+        raise SetupError(
+            f"Downloading `{repo_id}` failed ({type(error).__name__}). Check the "
+            f"network and the free disk space. {RETRY}"
         ) from error
 
 
 def _step() -> None:
-    retrieval = load_catalog().retrieval
+    retrieval = load_retrieval_models()
     for role, repo_id in (
         ("embedder", retrieval.embedder),
         ("reranker", retrieval.reranker),
