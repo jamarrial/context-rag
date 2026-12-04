@@ -90,7 +90,8 @@ def _step() -> None:
     settings = load_settings()
     address = parse_database_url(settings.database_url)
     failures = wait_for_database(address)
-    state = "already up" if failures == 0 else f"up after {failures} retries"
+    retries = "1 retry" if failures == 1 else f"{failures} retries"
+    state = "already up" if failures == 0 else f"up after {retries}"
     report(f"ok       PostgreSQL at {address.host}:{address.port} is {state}")
 
 

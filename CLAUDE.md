@@ -8,7 +8,7 @@ The two layers are named global and instance. "Local" refers only to this machin
 
 The agent kit's skills read these four keys.
 
-- Verify: `uv run poe check` (exists once the setup scripts are built)
+- Verify: `uv run poe check`. It needs `uv run poe dev` running and an API key in `.env`. `uv run poe lint` checks formatting, lint rules and types without either.
 - Rebuild: `uv run poe bootstrap`
 - Layer order: `app/api` -> `app/services` -> `app/db`, `app/retrieval`, `app/llm`. Graphs and MCP tools call services. Routers hold no logic.
 - Notes folder: `context-rag`, a folder in the Obsidian vault that is added to this session as an additional directory. Start at `00-index.md`, then `intent.md`.
