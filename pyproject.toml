@@ -163,3 +163,7 @@ sequence = [
 [tool.poe.tasks.psql]
 help = "Open psql in the database container"
 cmd = "podman compose exec postgres psql -U postgres -d rag"
+
+[tool.poe.tasks.reset]
+help = "Remove setup state. Flags: --data, --all, --env, --models, --yes"
+cmd = "python -m ops.reset"
