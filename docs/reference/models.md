@@ -1,0 +1,19 @@
+---
+title: Model aliases
+audience: developer
+generated: true
+---
+# Model aliases
+
+:::info[Generated page]
+
+Written by `ops/gen_docs.py`. Do not edit it. Change the source, then run `uv run poe docs-gen`.
+
+:::
+
+Which model does each job use. Generated from `app/llm/models.toml`. The first candidate is the default and the rest are fallbacks.
+
+| Alias | Candidates |
+| --- | --- |
+| `evaluator` | `anthropic:claude-haiku-5-5` |
+| `rule_compiler` | `anthropic:claude-sonnet-5-5` |
