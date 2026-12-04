@@ -6,10 +6,12 @@ The two layers are named global and instance. "Local" refers only to this machin
 
 ## Project profile
 
-- Verify a change: `uv run poe check` (exists once the setup scripts are built)
-- Rebuild from zero: `uv run poe bootstrap`
+The agent kit's skills read these four keys.
+
+- Verify: `uv run poe check` (exists once the setup scripts are built)
+- Rebuild: `uv run poe bootstrap`
 - Layer order: `app/api` -> `app/services` -> `app/db`, `app/retrieval`, `app/llm`. Graphs and MCP tools call services. Routers hold no logic.
-- Design notes: the `context-rag/` folder in the Obsidian vault, added to this session as an additional directory. Start at `00-index.md`, then `intent.md`.
+- Notes folder: `context-rag`, a folder in the Obsidian vault that is added to this session as an additional directory. Start at `00-index.md`, then `intent.md`.
 
 ## Rules
 
@@ -24,5 +26,5 @@ The two layers are named global and instance. "Local" refers only to this machin
 
 ## Where things are
 
-- Skills and reviewer subagents: see `agents/catalog.md` in the vault.
+- Skills and reviewer subagents: see `agents/catalog.md` in the notes folder. General ones come from the `agent-kit` plugin and are invoked as `/agent-kit:<name>`. Project ones live in `.claude/` here.
 - Decisions already made: the vault's `decisions/` folder. Do not reopen one without a new decision note.

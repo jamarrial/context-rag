@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "agent-kit-catalog": {
+      "source": {
+        "source": "github",
+        "repo": "jamarrial/agent-kit"
+      },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "agent-kit@agent-kit-catalog": true
+  }
+}

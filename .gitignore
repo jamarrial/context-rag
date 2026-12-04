@@ -6,3 +6,5 @@ mlartifacts/
 __pycache__/
 .idea/*
 .idea
+.DS_Store
+.claude/settings.local.json

@@ -14,7 +14,7 @@ from app.settings import settings
 
 mlflow.set_tracking_uri(settings.mlflow_tracking_uri)
 mlflow.set_experiment("setup-check")
-# mlflow.langchain.autolog(run_tracer_inline=True)
+mlflow.langchain.autolog(run_tracer_inline=True)
 mlflow.pydantic_ai.autolog()
 
 
