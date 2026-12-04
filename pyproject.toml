@@ -20,11 +20,104 @@ dependencies = [
     "docling",
     "pandas",
     "openpyxl",
+    "python-dotenv>=1.2.4",
+    "huggingface-hub>=2.5.0",
 ]
 
 [dependency-groups]
-dev = ["pytest", "streamlit", "psycopg2-binary"]
+dev = [
+    "pytest",
+    "streamlit",
+    "psycopg2-binary",
+    "poethepoet>=0.49.0",
+    "ruff>=0.17.6",
+    "mypy>=2.4.1",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.ruff]
+# The baseline migration is already applied and is never edited.
+extend-exclude = ["migrations/versions/cd6a80c63469_baseline.py"]
+# Keep the exclusion when an editor or a hook passes that path directly.
+force-exclude = true
+
+[tool.ruff.lint]
+# Adds whole rule families to Ruff's default set. `select` would replace it.
+extend-select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# The formatter owns line length.
+ignore = ["E501"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+# Commands. Run one with `uv run poe <task>`; list them with `uv run poe`.
+# Tasks whose name starts with an underscore are steps of another task.
+
+[tool.poe.tasks.migrate]
+help = "Apply database migrations"
+cmd = "alembic upgrade head"
+
+# bootstrap must finish on a machine without Claude Code, so it runs the
+# install through this reference, which ignores a failure.
+[tool.poe.tasks.mlflow]
+help = "Start the MLflow server on 127.0.0.1:5000"
+cmd = "mlflow server --host 127.0.0.1 --port 5000"
+# The server is not project code, so it gets MLFLOW_BACKEND_STORE_URI from here.
+envfile = ".env"
+
+[tool.poe.tasks.api]
+help = "Start the API with reload on 127.0.0.1:8000"
+cmd = "fastapi dev main.py"
+
+[tool.poe.tasks.ui]
+help = "Start the Streamlit client on 127.0.0.1:8501"
+cmd = "streamlit run ui/app.py --server.headless true --server.port 8501"
+
+[tool.poe.tasks.dev]
+help = "Run MLflow, the API and the client together. One failure stops all three"
+parallel = ["mlflow", "api", "ui"]
+
+[tool.poe.tasks.check]
+help = "Verify the stack. Needs `dev` running and an API key in .env"
+sequence = ["check-db", "check-models", "check-trace", "test"]
+
+[tool.poe.tasks.check-db]
+help = "Check the database connection and the vector extension"
+cmd = "python -m scripts.check_db"
+
+[tool.poe.tasks.check-models]
+help = "Load the retrieval models and rank two sample texts"
+cmd = "python -m scripts.check_models"
+
+[tool.poe.tasks.check-trace]
+help = "Send one model call through the graph and record its trace in MLflow"
+cmd = "python -m scripts.check_trace"
+
+[tool.poe.tasks.test]
+help = "Run the test suite"
+cmd = "pytest"
+
+[tool.poe.tasks.lint]
+help = "Check formatting, lint rules and types. Changes nothing"
+sequence = [
+    { cmd = "ruff format --check ." },
+    { cmd = "ruff check ." },
+    { cmd = "mypy" },
+]
