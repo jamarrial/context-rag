@@ -1,4 +1,7 @@
 {
+  "enabledPlugins": {
+    "agent-kit@agent-kit-catalog": true
+  },
   "extraKnownMarketplaces": {
     "agent-kit-catalog": {
       "source": {
@@ -7,8 +10,5 @@
       },
       "autoUpdate": true
     }
-  },
-  "enabledPlugins": {
-    "agent-kit@agent-kit-catalog": true
   }
 }

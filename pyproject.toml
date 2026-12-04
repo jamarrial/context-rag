@@ -104,9 +104,13 @@ cmd = "alembic upgrade head"
 help = "Download the retrieval models named in app/llm/models.toml"
 cmd = "python -m ops.pull_models"
 
+# `--marketplace` adds the kit's marketplace when this machine does not know it
+# yet and reuses it otherwise, so the task works on a fresh machine and is safe
+# to rerun. Needs Claude Code 2.1.292 or later. The source repeats the one in
+# .claude/settings.json: change both together.
 [tool.poe.tasks.kit]
 help = "Install the agent-kit plugin for Claude Code"
-cmd = "claude plugin install agent-kit@agent-kit-catalog --scope project"
+cmd = "claude plugin install agent-kit --marketplace jamarrial/agent-kit --scope project"
 
 # bootstrap must finish on a machine without Claude Code, so it runs the
 # install through this reference, which ignores a failure.
