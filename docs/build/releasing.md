@@ -14,7 +14,7 @@ Written from the design on 4 December 2026, before it was checked against the co
 
 :::
 
-A release is a tagged commit. The website documents the latest release, never the main branch.
+A release is a tagged commit. The `context-rag-site` repository reads `docs/` at that tag.
 
 ## Record every change
 
@@ -29,7 +29,7 @@ Name a record `+short-name.<type>.md`, or `<issue number>.<type>.md` when there 
 | `fixed` | A problem that is gone |
 | `removed` | Something that is no longer there |
 | `action` | Something a reader must do when upgrading |
-| `internal` | A change with no effect outside the code. Left out of release notes |
+| `internal` | A change with no effect outside the code. Left out of the release notes page. The changelog lists it under Internal |
 
 A record is one or two sentences in the reader's words:
 
@@ -56,7 +56,7 @@ Nothing is released until all of these hold:
 - `uv run poe check` passes on an environment built from zero.
 - No page for a workflow in the release carries a draft note.
 
-Together those workflows mean a person can sign in, prepare an instance, evaluate it against a policy, read the completed questionnaire and validate it.
+Together those workflows mean a person can prepare an instance, evaluate it against a policy, read the completed questionnaire and validate it.
 
 ## Prepare a release
 
@@ -104,4 +104,4 @@ covers:
 
 ## After a release
 
-In the `context-rag-site` repository, pull the new version with its `pull-release` skill. The website then shows this version's documentation.
+In the `context-rag-site` repository, run its `pull-release` skill with the new tag.

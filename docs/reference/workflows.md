@@ -17,7 +17,7 @@ Everything a person or a program can do with Context RAG, and whether it works y
 
 | Workflow | For | Status | First release |
 | --- | --- | --- | --- |
-| Sign in | User | Planned | Required |
+| Sign in | User | Planned |  |
 
 ## Prepare an instance
 
@@ -71,7 +71,7 @@ Everything a person or a program can do with Context RAG, and whether it works y
 | Workflow | For | Status | First release |
 | --- | --- | --- | --- |
 | [Install and run on your own machine](../build/getting-started.md) | Operator | Works, page in progress | Required |
-| [Start over from a clean state](../build/getting-started.md) | Operator | Works, page in progress |  |
+| [Start over from a clean state](../build/starting-over.md) | Operator | Works, page in progress |  |
 | [Change which AI model does a job](../build/configuration.md) | Operator | Works, page in progress |  |
 | [Follow one AI request from start to finish](../build/tracing.md) | Operator | Works, page in progress |  |
 
@@ -87,3 +87,5 @@ Everything a person or a program can do with Context RAG, and whether it works y
 | Workflow | For | Status | First release |
 | --- | --- | --- | --- |
 | [Change the code with the AI assistant](../build/ai-assistant.md) | Contributor | Works, page in progress |  |
+| [Keep the docs in step with a change](../build/documentation.md) | Contributor | Works, page in progress |  |
+| [Record a change for the next release](../build/releasing.md) | Contributor | Works, page in progress |  |

@@ -10,7 +10,7 @@ covers:
 ---
 # Documentation
 
-These docs are Markdown files in `docs/`, written beside the code they describe. The public website is a separate repository, `context-rag-site`. It fetches this folder at a released version, so what is merged here reaches the website only with a release.
+These docs are Markdown files in `docs/`, written beside the code they describe. The website is built in a separate repository, `context-rag-site`, which reads this folder at a release tag. A page merged here reaches the website with the next release.
 
 ## Commands
 
@@ -31,7 +31,7 @@ These docs are Markdown files in `docs/`, written beside the code they describe.
 | `docs/reference/` | Both | Pages generated from the code |
 | `docs/releases/` | Both | The changelog, and one page per release |
 
-The order of pages on the website is not set here. It belongs to the site repository.
+The site repository sets the order of pages on the website.
 
 ## Front matter
 
@@ -51,7 +51,7 @@ Write a value on one line, as `key: value`. Write a list as `key:` followed by o
 
 ### 1. Reference pages are generated
 
-Anything that can be read from the code is generated from it, so it cannot drift. `ops/gen_docs.py` writes the pages in `docs/reference/`. Each says it is generated. Do not edit them; change the source and run `uv run poe docs-gen`.
+Anything that can be read from the code is generated from it. `ops/gen_docs.py` writes the pages in `docs/reference/`. Each says it is generated. Do not edit them; change the source and run `uv run poe docs-gen`.
 
 [Describing code](describing-code.md) says how to write the docstrings and descriptions these pages are built from.
 
@@ -87,7 +87,7 @@ covers:
 - a `covers` entry matches no file, on a page with no Draft note
 - the workflow registry is invalid, as described below
 
-The task, path and variable checks read inline code, the text between two backticks. They skip code blocks. A path is checked when it starts with a file or folder at the top of the repository and holds no placeholder such as `<name>` or `*`.
+The task, path and variable checks read inline code, the text between two backticks. They skip code blocks. A path is checked when it starts with a file or folder at the top of the repository and holds no placeholder such as `<name>` or `*`. A variable name is checked when it starts with `POSTGRES_` or `MLFLOW_`, or ends in `_KEY`, `_URL` or `_URI`.
 
 ### 4. Every workflow is registered
 
@@ -132,7 +132,7 @@ It has these parts, in this order:
 A workflow's status becomes `documented` only when every item holds:
 
 - The workflow was run from start to finish while the page was written, on an environment built by `uv run poe bootstrap`.
-- Every label, command, route and message on the page was copied from the software, not from the design.
+- Every label, command, route and message on the page was copied from the software.
 - The role needed was read from the permission check in the code.
 - Every error the code can raise for this workflow is on the page.
 - Screens are shown by screenshots taken by a script, so they can be retaken.

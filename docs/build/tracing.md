@@ -5,14 +5,9 @@ covers:
   - scripts/check_trace.py
   - app/tracing/**
   - app/llm/**
+  - pyproject.toml
 ---
 # Tracing
-
-:::warning[Draft]
-
-Written from the design on 3 December 2026, before it was checked against the code. Commands and file names may differ until this note is removed.
-
-:::
 
 MLflow records an AI request as a trace: what was asked, which model answered, and how long each step took. Open `http://127.0.0.1:5000` while `uv run poe dev` is running.
 

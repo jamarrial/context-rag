@@ -4,6 +4,8 @@ audience: developer
 covers:
   - ops/**
   - scripts/**
+  - app/settings.py
+  - .claude/settings.json
 ---
 # Troubleshooting
 
@@ -30,6 +32,46 @@ Each entry gives what you see, its cause and the fix.
 **Cause:** PostgreSQL sets its password only when it first creates its data volume. If `.env` was regenerated while the old volume survived, the new password does not match.
 
 **Fix:** run `uv run poe reset --data`, then `uv run poe bootstrap`. This deletes all local data.
+
+## `.env` lacks a variable
+
+**You see:** a line that starts with `missing` and names variables, from `uv run poe env` or `uv run poe bootstrap`. `bootstrap` stops with `.env has no usable value for` when the database cannot start without one of them.
+
+**Cause:** `.env.example` has a variable that your `.env` lacks. `env` never overwrites an existing `.env`.
+
+**Fix:** copy the named lines from `.env.example` into `.env`. Where a line says `__DB_PASSWORD__`, put the database password that `.env` already uses.
+
+## A port is held by something else
+
+**You see:** `port 5000 is held by something that is not MLflow` from `uv run poe doctor`, or the same line for port 8000, 8501 or 5432.
+
+**Cause:** another process listens on a port this project uses.
+
+**Fix:** stop that process. For port 5432, `podman ps` shows a container that holds it. On macOS, AirPlay Receiver listens on port 5000 on every interface; MLflow still binds `127.0.0.1:5000` beside it, and `doctor` accepts that.
+
+## The database does not accept connections
+
+**You see:** `PostgreSQL did not accept connections at 127.0.0.1:5432 within 60 seconds` from `uv run poe up` or `uv run poe bootstrap`.
+
+**Cause:** the container did not start, or is still starting.
+
+**Fix:** read `podman compose logs postgres`, then run the command again.
+
+## A retrieval model does not download
+
+**You see:** `is not in the local cache and the Hugging Face Hub cannot be reached`, or `Downloading` followed by a model name and `failed`, from `uv run poe models` or `uv run poe bootstrap`.
+
+**Cause:** there is no network, or the disk is full.
+
+**Fix:** connect to the network, free disk space, then run `uv run poe models` again.
+
+## `dev` stops right after it starts
+
+**You see:** all three servers stop a moment after `uv run poe dev` starts them.
+
+**Cause:** one server failed, and one failure stops the other two.
+
+**Fix:** read the lines above the stop. Each is prefixed with the name of the server that printed it.
 
 ## Claude Code cannot read the notes folder
 

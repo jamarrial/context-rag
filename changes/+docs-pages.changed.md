@@ -1,0 +1,1 @@
+[Starting over](../build/starting-over.md) is a page of its own, and [Troubleshooting](../build/troubleshooting.md) covers five more failures: a variable missing from `.env`, a held port, a database that does not accept connections, a model that does not download, and `dev` stopping at once.

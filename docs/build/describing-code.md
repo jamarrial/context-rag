@@ -9,12 +9,6 @@ covers:
 ---
 # Describing code
 
-:::warning[Draft]
-
-Written from the design on 4 December 2026, before it was checked against the code. Commands and file names may differ until this note is removed.
-
-:::
-
 Reference documentation is generated from descriptions in the code. Each kind of description has one place where it is read.
 
 Use `/agent-kit:describe-code` when you add or change anything public.
@@ -110,14 +104,6 @@ async def list_experiences(
 ### Tools
 
 A tool offered to other programs is described by its docstring. The first line is the description an AI agent reads when it decides whether to call the tool, so it says what the tool is for and when to use it. Every parameter has a description.
-
-## TypeScript
-
-These rules apply when the front end exists.
-
-- Every exported function, class, type, interface and constant has a TSDoc comment: a summary, then `@param`, `@returns` and `@throws` where they apply.
-- Every component has a TSDoc comment, and so does every property of its props type.
-- The compiler runs in strict mode. A public signature does not use `any`.
 
 ## Checks
 

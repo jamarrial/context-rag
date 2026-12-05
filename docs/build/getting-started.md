@@ -4,8 +4,13 @@ audience: developer
 covers:
   - pyproject.toml
   - compose.yaml
-  - ops/**
+  - ops/doctor.py
+  - ops/make_env.py
+  - ops/wait_db.py
+  - ops/ensure_db.py
+  - ops/pull_models.py
   - .env.example
+  - main.py
 ---
 # Getting started
 
@@ -56,20 +61,6 @@ You also need an API key for one AI provider. Anthropic is the default.
 | Client (Streamlit) | `http://127.0.0.1:8501` |
 | PostgreSQL | `127.0.0.1:5432`, in the `rag-postgres` container |
 
-## Starting over
-
-`reset` has three levels. Each deletes more than the one before.
-
-| Command | Deletes | Run next |
-| --- | --- | --- |
-| `uv run poe reset` | The container | `uv run poe up` |
-| `uv run poe reset --data` | Also all application data and all traces | `uv run poe bootstrap` |
-| `uv run poe reset --all` | Also `.venv` and tool caches | `uv run poe bootstrap` |
-
-Add `--env` to delete `.env` as well. That always deletes the data too, and you paste your API key again afterwards. Add `--models` to delete the two retrieval models from the Hugging Face cache.
-
-`reset` lists what it will delete and asks before it deletes data. Add `--yes` to skip the question.
-
-To rebuild from nothing, run `uv run poe reset --all --env` before you delete the project folder. The database volume lives outside the folder, and deleting the folder alone leaves it behind. See [Troubleshooting](troubleshooting.md#the-database-rejects-the-password).
+To remove what `bootstrap` built, see [Starting over](starting-over.md).
 
 Every command is listed in [Commands](../reference/commands.md).

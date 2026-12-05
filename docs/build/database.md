@@ -7,6 +7,8 @@ covers:
   - migrations/**
   - ops/ensure_db.py
   - ops/wait_db.py
+  - ops/reset.py
+  - pyproject.toml
 ---
 # Database
 

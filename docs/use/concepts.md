@@ -2,7 +2,7 @@
 title: Concepts
 audience: user
 covers:
-  - app/domain/**
+  - docs/workflows.toml
 ---
 # Concepts
 
@@ -51,10 +51,10 @@ The AI model proposes a quote. Separate code then finds that exact quote in the 
 
 ## How validation works
 
-A validator sees every answer beside its evidence and either confirms it or corrects it. The automated answer is never overwritten: both versions are kept, and each difference is recorded. Those differences are what the system learns from.
+A validator sees every answer beside its evidence and either confirms it or corrects it. The automated answer is never overwritten: both versions are kept, and each difference is recorded.
 
-## What the system will not do
+## Rules the system keeps
 
-- It does not guess when evidence is missing.
-- It does not treat text inside an instance document as an instruction. Instructions come only from policies.
-- It does not let a model decide which rules apply. Rules are selected by policy version and date.
+- When evidence is missing, the answer is "not enough evidence".
+- Text inside an instance document is data. Instructions come only from policies.
+- Code selects the rules that apply, by policy version and date.

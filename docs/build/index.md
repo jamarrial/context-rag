@@ -2,7 +2,7 @@
 title: Building Context RAG
 audience: developer
 covers:
-  - pyproject.toml
+  - ops/gen_docs.py
 ---
 # Building Context RAG
 
@@ -11,6 +11,7 @@ For anyone who runs, changes or reviews the code.
 | Page | Read it to |
 | --- | --- |
 | [Getting started](getting-started.md) | Go from a fresh clone to a running environment |
+| [Starting over](starting-over.md) | Remove what setup built, one level at a time |
 | [Configuration](configuration.md) | Find where a setting lives, and change the AI model |
 | [Architecture](architecture.md) | Know where code goes and which rules must not break |
 | [Database](database.md) | Work with the two databases and migrations |

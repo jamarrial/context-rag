@@ -28,7 +28,7 @@ reader = "operator"
 group = "run"
 stage = 2
 status = "built"
-page = "build/getting-started.md"
+page = "build/starting-over.md"
 mvp = false
 entry = ["uv run poe reset"]
 
@@ -66,14 +66,36 @@ mvp = false
 entry = ["/agent-kit:plan-change"]
 
 [[workflow]]
+id = "document-change"
+title = "Keep the docs in step with a change"
+reader = "contributor"
+group = "contribute"
+stage = 2
+status = "built"
+page = "build/documentation.md"
+mvp = false
+entry = ["uv run poe docs-gen", "uv run poe docs-check", "uv run poe docs-stale"]
+
+[[workflow]]
+id = "record-change"
+title = "Record a change for the next release"
+reader = "contributor"
+group = "contribute"
+stage = 2
+status = "built"
+page = "build/releasing.md"
+mvp = false
+entry = ["uv run poe changes-preview"]
+
+[[workflow]]
 id = "sign-in"
 title = "Sign in"
 reader = "user"
 group = "start"
-stage = 3
+stage = 0
 status = "planned"
 page = ""
-mvp = true
+mvp = false
 entry = ["POST /v1/auth/token"]
 
 [[workflow]]

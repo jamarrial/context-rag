@@ -9,6 +9,7 @@ covers:
   - compose.yaml
   - pyproject.toml
   - ops/doctor.py
+  - ops/make_env.py
 ---
 # Configuration
 

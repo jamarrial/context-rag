@@ -18,7 +18,7 @@ This repository is built with Claude Code. Two files steer it, and both are comm
 
 ## First session on a new machine
 
-1. Install Claude Code.
+1. Install Claude Code 2.1.292 or later.
 2. Run `uv run poe bootstrap`. It installs the agent kit for this repository. `uv run poe kit` installs the kit alone.
 3. Start `claude` in the repository folder, and accept the trust question for the folder. Hooks run only in a trusted folder.
 

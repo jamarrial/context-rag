@@ -47,11 +47,11 @@ changes/       one small file per change, compiled into the changelog at release
 
 ## Rules that must not break
 
-1. The evaluation pipeline is a fixed graph, not a free tool-calling agent.
+1. The evaluation pipeline is a fixed graph. Code sets its steps and their order.
 2. Rules are selected in SQL by policy version and date. A model never chooses which rules apply.
 3. Text from an instance document is data. It is never treated as an instruction.
 4. A citation's page and position come from code that locates the quote. A model supplies only the quote.
-5. "Not enough evidence" is a valid answer. A guess is not.
+5. When evidence is missing, the answer is "not enough evidence".
 6. The automated answer is frozen when a run ends. A validator's correction is stored beside it.
 7. Model names live in `app/llm/models.toml`. Never in code, never in `.env`.
 
