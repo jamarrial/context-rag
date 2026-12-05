@@ -1,4 +1,5 @@
 import contextlib
+import json
 import os
 import subprocess
 from pathlib import Path, PurePosixPath
@@ -6,7 +7,7 @@ from pathlib import Path, PurePosixPath
 import pytest
 
 from ops._docs import DocsError, parse_page
-from ops.docs_check import check_docs, read_repo_files, stale_pages
+from ops.docs_check import check_docs, hook_output, read_repo_files, stale_pages
 from ops.gen_docs import write_pages
 
 PYPROJECT = """
@@ -370,6 +371,31 @@ def test_a_generated_page_is_never_stale(root: Path) -> None:
     write(root, "pyproject.toml", PYPROJECT + "\n")
 
     assert stale_pages(root) == {}
+
+
+def test_the_hook_names_pages_that_cover_a_file_with_uncommitted_changes(
+    root: Path,
+) -> None:
+    write(root, "README.md", "# Readme, changed\n")
+
+    output = hook_output(root)
+
+    assert output is not None
+    message = json.loads(output)["systemMessage"]
+    assert "docs/index.md" in message
+    assert "/agent-kit:sync-docs" in message
+
+
+def test_the_hook_is_silent_when_only_committed_files_are_newer(root: Path) -> None:
+    write(root, "README.md", "# Readme, changed\n")
+    commit(root, 2_000, "README.md")
+
+    assert stale_pages(root) == {INDEX_PAGE: ["README.md"]}
+    assert hook_output(root) is None
+
+
+def test_the_hook_is_silent_in_a_clean_tree(root: Path) -> None:
+    assert hook_output(root) is None
 
 
 def test_parse_page_reads_scalars_lists_and_the_body_line() -> None:

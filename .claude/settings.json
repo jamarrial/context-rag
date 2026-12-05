@@ -10,5 +10,18 @@
       },
       "autoUpdate": true
     }
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && uv run python -m ops.docs_check --hook",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
   }
 }

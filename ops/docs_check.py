@@ -4,9 +4,15 @@ Every failure is reported, and the run then fails if there was one. With
 ``--stale`` it lists each hand-written page that is older than a file it
 covers, and never fails. Run as ``uv run poe docs-check`` and
 ``uv run poe docs-stale``.
+
+With ``--hook`` it answers Claude Code's ``Stop`` hook, which
+``.claude/settings.json`` runs when a turn ends: it prints a message for the
+user when uncommitted changes touch a file that a page covers, and nothing
+otherwise.
 """
 
 import argparse
+import json
 import posixpath
 import re
 import subprocess
@@ -339,11 +345,18 @@ def check_docs(root: Path) -> list[str]:
     return problems
 
 
-def stale_pages(root: Path) -> dict[PurePosixPath, list[str]]:
+def stale_pages(
+    root: Path, *, uncommitted_only: bool = False
+) -> dict[PurePosixPath, list[str]]:
     """Find each hand-written page that is older than a file it covers.
 
     A covered file is newer when its last commit is later than the page's, or
     when it has uncommitted changes and the page has none.
+
+    Args:
+        root: The repo root.
+        uncommitted_only: Count a covered file as newer only when it has
+            uncommitted changes.
 
     Returns:
         The covered files that are newer, keyed by page. Pages with none are
@@ -364,11 +377,39 @@ def stale_pages(root: Path) -> dict[PurePosixPath, list[str]]:
         newer = sorted(
             path
             for path in covered - {name}
-            if path in files.uncommitted or files.committed_at.get(path, 0) > page_time
+            if path in files.uncommitted
+            or (not uncommitted_only and files.committed_at.get(path, 0) > page_time)
         )
         if newer:
             stale[page.path] = newer
     return stale
+
+
+def hook_output(root: Path) -> str | None:
+    """Build the answer to Claude Code's ``Stop`` hook.
+
+    Returns:
+        A JSON object whose ``systemMessage`` names each page that covers a
+        file with uncommitted changes, or None when there is no such page.
+
+    Raises:
+        DocsError: ``root`` is not a Git repository.
+    """
+    stale = stale_pages(root, uncommitted_only=True)
+    if not stale:
+        return None
+    pages = ", ".join(str(page) for page in stale)
+    message = (
+        "Docs may be out of date. Uncommitted changes touch files that these "
+        f"pages cover: {pages}. Run /agent-kit:sync-docs."
+    )
+    return json.dumps({"systemMessage": message})
+
+
+def _hook_step(root: Path) -> None:
+    output = hook_output(root)
+    if output is not None:
+        print(output, flush=True)
 
 
 def _check_step(root: Path) -> None:
@@ -396,7 +437,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="list pages older than a file they cover; always exits 0",
     )
+    parser.add_argument(
+        "--hook",
+        action="store_true",
+        help="answer Claude Code's Stop hook; prints JSON or nothing",
+    )
     args = parser.parse_args(argv)
+    if args.hook:
+        return run_step(lambda: _hook_step(ROOT))
     if args.stale:
         return run_step(lambda: _stale_step(ROOT))
     return run_step(lambda: _check_step(ROOT))
