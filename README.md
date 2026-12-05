@@ -1,13 +1,14 @@
 # context-rag
 
-A two-layer context RAG service. It checks one instance (a filled-out form or a set of documents) against one policy and returns a completed questionnaire, with one cited answer per criterion.
+A two-layer context RAG service. It checks one instance (a filled-out form or a set of documents) against one policy and returns a completed questionnaire, with one cited answer per criterion. [Workflows](docs/reference/workflows.md) lists each thing it does and whether that part works.
 
 ## Before you start
 
-Install two tools. Everything else is installed by the first command.
+Install three tools. Everything else is installed by the first command.
 
-- **[uv](https://docs.astral.sh/uv/)**, which installs Python 3.13 and every dependency.
+- **[uv](https://docs.astral.sh/uv/)** 0.13.10 or later, which installs Python 3.13 and every dependency.
 - **[Podman](https://podman.io/)** with a Compose provider, either `docker-compose` or `podman-compose`. Podman Desktop includes both. Start the Podman machine before the first command.
+- **[Git](https://git-scm.com/)**, which the documentation checks also use.
 
 ## Set up and run
 
@@ -51,8 +52,13 @@ Run a command with `uv run poe <name>`. Run `uv run poe` alone to list them all.
 | --- | --- |
 | `bootstrap` | Builds this machine's state. Safe to run again: it only does what is missing |
 | `dev` | Runs MLflow, the API and the client together. Press Ctrl+C to stop all three |
-| `check` | Verifies the database, the retrieval models, one traced model call and the tests |
-| `lint` | Checks formatting, lint rules and types. Changes nothing |
+| `check` | Verifies formatting, types and the docs, then the database, the retrieval models, one traced model call and the tests |
+| `lint` | Checks formatting, lint rules and docstrings. Changes nothing |
+| `typecheck` | Checks types with mypy |
+| `docs-gen` | Regenerates the pages in `docs/reference/` from their sources |
+| `docs-check` | Runs every documentation check. Changes nothing |
+| `docs-stale` | Lists pages that are older than a file they cover |
+| `changes-preview` | Shows the changelog the change records would produce. Writes nothing |
 | `test` | Runs the tests |
 | `doctor` | Checks Podman, the Compose provider and the ports. Changes nothing |
 | `up`, `down` | Starts or removes the PostgreSQL container. The data stays in its volume |

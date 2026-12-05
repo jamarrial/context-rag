@@ -14,7 +14,7 @@ Written from the design on 3 December 2026, before it was checked against the co
 
 :::
 
-Every AI request is recorded in MLflow as a trace: what was asked, which model answered, and how long each step took. Open `http://127.0.0.1:5000` while `uv run poe dev` is running.
+MLflow records an AI request as a trace: what was asked, which model answered, and how long each step took. Open `http://127.0.0.1:5000` while `uv run poe dev` is running.
 
 ## Check that tracing works
 
@@ -30,10 +30,10 @@ A healthy trace has these steps nested in this order:
 
 ## Reading the timings
 
-- **A step's time includes every step inside it.** The four outer steps therefore show nearly the same duration. That is expected, not a fault.
+- **A step's time includes every step inside it.** The four outer steps therefore show nearly the same duration. That is expected.
 - **The innermost step is the time spent waiting for the model.** The gap between it and its parent is the project's own overhead.
 - **The first request after a start is slower.** Compare second and later requests when you measure.
 
 ## What a trace records about models
 
-The run's candidates are recorded as inputs of `gateway_call`. The model that actually answered is recorded on the result. When a fallback answers, the two differ.
+The run's candidates are recorded as inputs of `gateway_call`. The model that answered is recorded in the output of the `evaluate` step, as `answered_by`. When a fallback answers, the two differ.

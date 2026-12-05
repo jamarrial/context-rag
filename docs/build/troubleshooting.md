@@ -13,19 +13,19 @@ Written from the design on 3 December 2026, before it was checked against the co
 
 :::
 
-Each entry is a failure that has happened on this project.
+Each entry gives what you see, its cause and the fix.
 
 ## A script says the API key is not set
 
 **You see:** `Set the ANTHROPIC_API_KEY environment variable`, or a similar message for another provider.
 
-**Cause:** the key is not in the process environment. Either `.env` has no key, or the script was started in a way that did not load `.env`.
+**Cause:** `.env` holds no key for that provider.
 
-**Fix:** paste the key into `.env`. Start scripts through `uv run poe`, which loads `.env` through `app/settings.py`.
+**Fix:** paste the key into `.env`. `app/settings.py` loads `.env` however a script is started.
 
 ## The database rejects the password
 
-**You see:** a password authentication failure when the database starts or a migration runs.
+**You see:** `PostgreSQL rejected the password in DATABASE_URL` from `uv run poe up` or `uv run poe bootstrap`.
 
 **Cause:** PostgreSQL sets its password only when it first creates its data volume. If `.env` was regenerated while the old volume survived, the new password does not match.
 

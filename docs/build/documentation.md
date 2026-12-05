@@ -5,14 +5,10 @@ covers:
   - ops/gen_docs.py
   - ops/docs_check.py
   - docs/workflows.toml
+  - ops/_docs.py
+  - pyproject.toml
 ---
 # Documentation
-
-:::warning[Draft]
-
-Written from the design on 4 December 2026, before it was checked against the code. Commands and file names may differ until this note is removed.
-
-:::
 
 These docs are Markdown files in `docs/`, written beside the code they describe. The public website is a separate repository, `context-rag-site`. It fetches this folder at a released version, so what is merged here reaches the website only with a release.
 
@@ -24,9 +20,7 @@ These docs are Markdown files in `docs/`, written beside the code they describe.
 | List pages that may be out of date | `uv run poe docs-stale` |
 | Run every documentation check | `uv run poe docs-check` |
 
-`uv run poe check` runs `docs-check` as one of its steps. None of these needs Node.js.
-
-To see the pages as the website shows them, use the preview command in the `context-rag-site` repository. It reads this folder from your local copy.
+`uv run poe check` runs `docs-check` as one of its steps.
 
 ## How the docs are organized
 
@@ -35,9 +29,23 @@ To see the pages as the website shows them, use the preview command in the `cont
 | `docs/use/` | People using the product | Concepts, and one page per workflow |
 | `docs/build/` | People running or changing it | How to install, configure, describe, document and release |
 | `docs/reference/` | Both | Pages generated from the code |
-| `docs/releases/` | Both | One page per release |
+| `docs/releases/` | Both | The changelog, and one page per release |
 
 The order of pages on the website is not set here. It belongs to the site repository.
+
+## Front matter
+
+Every page starts with front matter. These five keys are the only ones allowed.
+
+| Key | Value | Which pages |
+| --- | --- | --- |
+| `title` | The page title | Every page |
+| `audience` | `user`, `developer` or `everyone` | Every page |
+| `covers` | A list of the files the page describes. An entry is a path or a glob pattern | Every hand-written page |
+| `generated` | `true` | Every generated page, in place of `covers` |
+| `workflow` | The id of the one workflow the page documents | A workflow page |
+
+Write a value on one line, as `key: value`. Write a list as `key:` followed by one indented `- item` line for each entry.
 
 ## Four mechanisms keep the docs current
 
@@ -61,20 +69,25 @@ covers:
 ---
 ```
 
-`uv run poe docs-stale` lists every page whose covered files changed after the page last changed. That list is the work queue for `/agent-kit:sync-docs`.
+`uv run poe docs-stale` lists every page that is older than a file it covers. A covered file is newer when its last commit is later than the page's, or when it has uncommitted changes. A page with uncommitted changes of its own is never listed. That list is the work queue for `/agent-kit:sync-docs`.
 
 ### 3. Claims are checked
 
 `uv run poe docs-check` fails when:
 
 - a reference page differs from what the generator would write
+- a page's front matter lacks `title` or `audience`, or holds a key that [Front matter](#front-matter) does not list
+- a page has both `generated` and `covers`, or neither
+- a file in `docs/` has the `.mdx` extension, or is named `_category_.json`
+- a link to a page does not end in `.md`, points at no file, or leaves `docs/`
+- an image points at no file, or at a file outside `docs/`
 - a page names a `uv run poe` task that does not exist
 - a page names a file path that does not exist
 - a page names an environment variable that is not in `.env.example`
-- a `covers` entry matches no file
-- a link between pages points at nothing
-- a file in `docs/` has the `.mdx` extension
+- a `covers` entry matches no file, on a page with no Draft note
 - the workflow registry is invalid, as described below
+
+The task, path and variable checks read inline code, the text between two backticks. They skip code blocks. A path is checked when it starts with a file or folder at the top of the repository and holds no placeholder such as `<name>` or `*`.
 
 ### 4. Every workflow is registered
 
@@ -86,7 +99,7 @@ covers:
 | `built` | It works, and its page is not finished |
 | `documented` | It works, and its page meets the readiness list below |
 
-The check fails when a workflow is `documented` and its page does not exist, when a page names a workflow that is not registered, or when a workflow page lacks the `workflow` key. A release is blocked while any workflow it includes is `built` and not `documented`.
+A page documents one workflow. The check fails when a workflow names a page that does not exist, when a workflow is `documented` and its page lacks the `workflow` key, when two `documented` workflows name the same page, or when a page names a workflow that is not registered. A release is blocked while any workflow it includes is `built` and not `documented`.
 
 ## A workflow page
 
@@ -135,6 +148,7 @@ Use `/agent-kit:write-doc`. If you write by hand:
 - State each fact once and link to it from elsewhere.
 - Name the file with the `.md` extension.
 - Link to other pages by their file path, such as `../build/database.md`.
+- Keep every link and image inside `docs/`. The website fetches this folder alone, so a link to a file elsewhere in the repository breaks there.
 
 ## Notes inside a page
 

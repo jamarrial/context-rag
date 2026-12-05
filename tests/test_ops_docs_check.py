@@ -254,6 +254,14 @@ def test_a_draft_page_may_cover_a_file_that_does_not_exist(root: Path) -> None:
     assert check_docs(root) == []
 
 
+def test_a_draft_note_inside_a_code_block_does_not_exempt_a_page(root: Path) -> None:
+    edit_index(root, "  - README.md", "  - README.md\n  - src/**")
+    with (root / "docs/index.md").open("a", encoding="utf-8") as page:
+        page.write("\n```\n:::warning[Draft]\n```\n")
+
+    assert "`covers` entry `src/**` matches no file" in failures(root)
+
+
 def second_workflow(**changes: str) -> str:
     entry = REGISTRY.replace('id = "install"', 'id = "start-over"')
     for old, new in changes.items():

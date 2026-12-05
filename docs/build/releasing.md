@@ -37,6 +37,8 @@ A record is one or two sentences in the reader's words:
 You can now upload several documents to an experience in one step.
 ```
 
+To check the records and see the changelog they would produce, run `uv run poe changes-preview`. It writes nothing, and it fails on a record whose type is not in the table.
+
 ## Version numbers
 
 | The release | Step |
@@ -74,6 +76,31 @@ Together those workflows mean a person can sign in, prepare an instance, evaluat
     It compiles the change records, sets the version, writes the release notes page in `docs/releases/` and tags the commit locally. It does not push.
 
 4. Read the release notes. Then push the commit and the tag, and publish the release on GitHub. `cut-release` prints the exact commands, and the commands that undo its work if you change your mind.
+
+## What a release runs
+
+`cut-release` reads these from this page.
+
+| Step | Command or form |
+| --- | --- |
+| Check the records and preview the changelog | `uv run poe changes-preview` |
+| Compile the records into `docs/releases/changelog.md` | `uv run towncrier build --yes --version <version>` |
+| Set the version in `pyproject.toml` | `uv version --bump minor`, or `uv version --bump patch` |
+| Regenerate the reference pages | `uv run poe docs-gen` |
+| Release commit message | `Release v<version>` |
+| Tag | `v<version>` |
+| Release notes page | `docs/releases/v<version>.md` |
+
+Compiling removes the records from `changes/`. The release notes page starts with this front matter:
+
+```yaml
+---
+title: Version <version>
+audience: everyone
+covers:
+  - docs/releases/changelog.md
+---
+```
 
 ## After a release
 

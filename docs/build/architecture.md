@@ -15,6 +15,8 @@ Written from the design on 3 December 2026, before it was checked against the co
 
 ## Where code goes
 
+Put new code in the folder that names its kind.
+
 ```
 app/
   api/         routers, auth and pagination dependencies
@@ -25,7 +27,7 @@ app/
   llm/         model catalog, gateway, prompts
   tracing/     MLflow setup
   db/          SQLAlchemy models and repositories
-ops/           setup scripts: they create machine state
+ops/           setup scripts, which create machine state, and the docs scripts
 scripts/       checks: they verify machine state
 migrations/    Alembic migrations
 ui/            Streamlit client
@@ -35,15 +37,13 @@ docs/          this documentation, as Markdown
 changes/       one small file per change, compiled into the changelog at release
 ```
 
-Not every folder exists yet. A folder is created with its first file.
-
 ## Which layer may call which
 
 `app/api` calls `app/services`. Services call `app/db`, `app/retrieval` and `app/llm`. Graphs and MCP tools call services.
 
 - **Routers hold no logic.** A route checks permission, calls one service function and returns its result.
 - **Every entry point shares the services.** The API, a graph and an MCP tool that do the same thing call the same function.
-- **Only the gateway in `app/llm` calls a model.** Nothing else imports a provider's library.
+- **Model calls go through `app/llm`.** No other package under `app/` imports a provider's library.
 
 ## Rules that must not break
 

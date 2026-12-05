@@ -27,7 +27,7 @@ Run each as `uv run poe <task>`. Generated from the task table in `pyproject.tom
 | `api` | Start the API with reload on 127.0.0.1:8000 |
 | `ui` | Start the Streamlit client on 127.0.0.1:8501 |
 | `dev` | Run MLflow, the API and the client together. One failure stops all three |
-| `check` | Verify the stack. Needs `dev` running and an API key in .env |
+| `check` | Verify the code, the docs and the stack. Needs `dev` running and an API key in .env |
 | `check-db` | Check the database connection and the vector extension |
 | `check-models` | Load the retrieval models and rank two sample texts |
 | `check-trace` | Send one model call through the graph and record its trace in MLflow |

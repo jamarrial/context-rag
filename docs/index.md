@@ -3,6 +3,7 @@ title: Context RAG
 audience: everyone
 covers:
   - README.md
+  - docs/workflows.toml
 ---
 # Context RAG
 
@@ -18,3 +19,4 @@ There is no release yet. The first release will be the first version in which a 
 
 - **I want to use it.** Start at [Using Context RAG](use/index.md).
 - **I want to run or change the code.** Start at [Building Context RAG](build/index.md).
+- **I want to know what changed.** Start at [Releases](releases/index.md).

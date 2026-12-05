@@ -7,22 +7,20 @@ covers:
   - app/llm/models.toml
   - app/llm/catalog.py
   - compose.yaml
+  - pyproject.toml
+  - ops/doctor.py
 ---
 # Configuration
 
-:::warning[Draft]
-
-Written from the design on 3 December 2026, before it was checked against the code. Commands and file names may differ until this note is removed.
-
-:::
-
-Each kind of setting has one home.
+Settings live in three places.
 
 | Setting | Lives in | Committed |
 | --- | --- | --- |
 | Secrets and addresses | `.env` | No. `.env.example` lists the names |
 | Which AI model does each job | `app/llm/models.toml` | Yes |
-| Ports and the container name | `compose.yaml` and the task table in `pyproject.toml` | Yes |
+| The database container, its port and its volume | `compose.yaml` | Yes |
+
+The ports of the API, the client and MLflow are set in the task table in `pyproject.toml`. `ops/doctor.py` and the addresses in `.env.example` repeat the ports, so change them together.
 
 ## Secrets and addresses
 

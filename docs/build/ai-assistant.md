@@ -4,29 +4,23 @@ audience: developer
 covers:
   - CLAUDE.md
   - .claude/**
-  - .mcp.json
+  - ops/docs_check.py
+  - pyproject.toml
 ---
 # Working with the AI assistant
 
-:::warning[Draft]
-
-Written from the design on 3 December 2026, before it was checked against the code. Commands and file names may differ until this note is removed.
-
-:::
-
-This repository is built with Claude Code. Three things steer it, and all three are committed.
+This repository is built with Claude Code. Two files steer it, and both are committed.
 
 | File | What it does |
 | --- | --- |
 | `CLAUDE.md` | The project brief and rules, read at the start of every session |
-| `.claude/settings.json` | Subscribes this repository to the agent kit and keeps it updated |
-| `.mcp.json` | Connects Context7, the server Claude Code uses to read current library documentation |
+| `.claude/settings.json` | Subscribes this repository to the agent kit and keeps it updated. Holds the hook described under [The docs reminder](#the-docs-reminder) |
 
 ## First session on a new machine
 
 1. Install Claude Code.
-2. Run `uv run poe bootstrap`. It installs the agent kit for this repository.
-3. Start `claude` in the repository folder. Approve the `context7` server when asked.
+2. Run `uv run poe bootstrap`. It installs the agent kit for this repository. `uv run poe kit` installs the kit alone.
+3. Start `claude` in the repository folder, and accept the trust question for the folder. Hooks run only in a trusted folder.
 
 ## The agent kit
 
@@ -43,9 +37,17 @@ The kit is a separate, reusable set of skills and reviewers. Type `/agent-kit:` 
 | `/agent-kit:describe-code` | When adding or changing anything public, to write its docstrings and descriptions |
 | `/agent-kit:sync-docs` | At the end of a change, to bring these docs up to date |
 | `/agent-kit:note-change` | At the end of a change, to write its change record |
+| `/agent-kit:write-release-notes` | Inside a release, to write the release notes page from the change records |
+| `api-reviewer` | After a route or a service function changes, to review structure, safety and descriptions |
 | `/agent-kit:cut-release` | When you decide to release. It never pushes |
 | `release-reviewer` | Runs inside `cut-release` and reports what blocks a release |
 | `docs-auditor` | Before a milestone, to compare these docs with the code |
+
+## The docs reminder
+
+When a turn ends, a hook in `.claude/settings.json` looks at the uncommitted changes. If one of them touches a file that a docs page covers, and that page is unchanged, Claude Code shows the pages concerned and names `/agent-kit:sync-docs`. It shows nothing otherwise, and it stops once the change is committed.
+
+To see the same list at any time, with pages that are older by commit time as well, run `uv run poe docs-stale`. [Documentation](documentation.md) explains how a page states what it covers.
 
 ## The Project profile
 
@@ -53,4 +55,4 @@ The kit knows nothing about this project. It reads seven lines from the **Projec
 
 ## Design notes
 
-Plans, decisions and design documents live in a notes folder outside this repository. Do not add them here. This repository holds only what a user or contributor reads: `README.md`, `CLAUDE.md` and `docs/`.
+Plans, decisions and design documents live in a notes folder outside this repository. Do not add them here. The Markdown in this repository is what a user or contributor reads: `README.md`, `CLAUDE.md`, `docs/`, the change records in `changes/` and the files in `.claude/`.

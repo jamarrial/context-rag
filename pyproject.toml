@@ -184,8 +184,16 @@ help = "Run MLflow, the API and the client together. One failure stops all three
 parallel = ["mlflow", "api", "ui"]
 
 [tool.poe.tasks.check]
-help = "Verify the stack. Needs `dev` running and an API key in .env"
-sequence = ["check-db", "check-models", "check-trace", "test"]
+help = "Verify the code, the docs and the stack. Needs `dev` running and an API key in .env"
+sequence = [
+    "lint",
+    "typecheck",
+    "docs-check",
+    "check-db",
+    "check-models",
+    "check-trace",
+    "test",
+]
 
 [tool.poe.tasks.check-db]
 help = "Check the database connection and the vector extension"

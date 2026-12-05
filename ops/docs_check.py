@@ -233,9 +233,10 @@ def check_claims(
 def check_covers(page: Page, files: RepoFiles) -> list[str]:
     """Check that every ``covers`` entry matches a file.
 
-    A page that carries a Draft note is exempt.
+    A page that carries a Draft note is exempt. A note shown as an example
+    inside a code block does not count.
     """
-    if DRAFT_NOTE in page.body:
+    if any(line.strip() == DRAFT_NOTE for _, line in prose_lines(page)):
         return []
     return [
         f"{page.path}:1: `covers` entry `{pattern}` matches no file"

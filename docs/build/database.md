@@ -10,12 +10,6 @@ covers:
 ---
 # Database
 
-:::warning[Draft]
-
-Written from the design on 3 December 2026, before it was checked against the code. Commands and file names may differ until this note is removed.
-
-:::
-
 One PostgreSQL server runs in the `rag-postgres` container and holds two databases.
 
 | Database | Holds | Managed by |
@@ -34,8 +28,8 @@ One PostgreSQL server runs in the `rag-postgres` container and holds two databas
 
 ## Changing a table
 
-1. Change the SQLAlchemy model.
-2. Create a migration with Alembic.
+1. Create a migration file: `uv run alembic revision -m "<what it changes>"`. It appears in `migrations/versions/`.
+2. Write the change in its `upgrade` function, and the reverse in `downgrade`.
 3. Run `uv run poe migrate`.
 4. Prove the migration applies to an empty database: `uv run poe reset --data`, then `uv run poe bootstrap`.
 
