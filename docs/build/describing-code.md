@@ -95,7 +95,9 @@ Every route has a summary, a description, tags and a declared response model. Th
     response_description="One page of experiences the caller may see",
 )
 async def list_experiences(
-    page_size: Annotated[int, Query(ge=1, le=100, description="How many to return")] = 20,
+    page_size: Annotated[
+        int, Query(ge=1, le=100, description="How many to return")
+    ] = 20,
 ) -> ExperiencePage:
     """List the experiences the caller may see, newest first.
 

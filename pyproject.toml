@@ -47,9 +47,16 @@ force-exclude = true
 
 [tool.ruff.lint]
 # Adds whole rule families to Ruff's default set. `select` would replace it.
-extend-select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "ASYNC", "FAST"]
-# The formatter owns line length.
-ignore = ["E501"]
+extend-select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "ASYNC", "FAST", "D", "ANN"]
+# E501: the formatter owns line length. D104: a package needs no docstring.
+ignore = ["E501", "D104"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Docstrings and annotations are required in app/ and ops/ only.
+"!{app,ops}/**.py" = ["D", "ANN"]
 
 [tool.ruff.format]
 docstring-code-format = true

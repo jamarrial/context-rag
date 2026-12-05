@@ -74,35 +74,42 @@ class CachedRevision(Protocol):
     """The part of a Hugging Face cached revision that reset reads."""
 
     @property
-    def commit_hash(self) -> str: ...
+    def commit_hash(self) -> str:
+        """The full hash of the commit this revision holds."""
 
 
 class CachedRepo(Protocol):
     """The part of a Hugging Face cached repository that reset reads."""
 
     @property
-    def repo_id(self) -> str: ...
+    def repo_id(self) -> str:
+        """The repository's name on the Hub, such as ``org/model``."""
 
     @property
-    def repo_type(self) -> str: ...
+    def repo_type(self) -> str:
+        """The kind of repository: ``model``, ``dataset`` or ``space``."""
 
     @property
-    def revisions(self) -> Iterable[CachedRevision]: ...
+    def revisions(self) -> Iterable[CachedRevision]:
+        """Every revision of the repository that is in the cache."""
 
 
 class DeleteStrategy(Protocol):
     """A prepared cache deletion. Nothing is removed until ``execute`` runs."""
 
-    def execute(self) -> None: ...
+    def execute(self) -> None:
+        """Delete the prepared revisions from disk."""
 
 
 class ModelCache(Protocol):
     """The part of the Hugging Face cache report that reset uses."""
 
     @property
-    def repos(self) -> Iterable[CachedRepo]: ...
+    def repos(self) -> Iterable[CachedRepo]:
+        """Every repository in the cache."""
 
-    def delete_revisions(self, *revisions: str) -> DeleteStrategy: ...
+    def delete_revisions(self, *revisions: str) -> DeleteStrategy:
+        """Prepare the deletion of the revisions with these commit hashes."""
 
 
 def plan_reset(options: ResetOptions, model_repos: Sequence[str]) -> ResetPlan:

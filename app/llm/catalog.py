@@ -1,3 +1,5 @@
+"""The model catalog: which model each job uses, read from ``models.toml``."""
+
 import tomllib
 from functools import lru_cache
 from pathlib import Path
