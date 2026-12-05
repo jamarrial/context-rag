@@ -32,6 +32,10 @@ Run each as `uv run poe <task>`. Generated from the task table in `pyproject.tom
 | `check-models` | Load the retrieval models and rank two sample texts |
 | `check-trace` | Send one model call through the graph and record its trace in MLflow |
 | `test` | Run the test suite |
-| `lint` | Check formatting, lint rules and types. Changes nothing |
+| `lint` | Check formatting, lint rules and docstrings. Changes nothing |
+| `typecheck` | Check types with mypy |
+| `docs-gen` | Regenerate the pages in docs/reference/ from their sources |
+| `docs-check` | Run every documentation check. Changes nothing |
+| `docs-stale` | List pages that are older than a file they cover |
 | `psql` | Open psql in the database container |
 | `reset` | Remove setup state. Flags: --data, --all, --env, --models, --yes |

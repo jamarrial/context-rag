@@ -158,12 +158,27 @@ help = "Run the test suite"
 cmd = "pytest"
 
 [tool.poe.tasks.lint]
-help = "Check formatting, lint rules and types. Changes nothing"
+help = "Check formatting, lint rules and docstrings. Changes nothing"
 sequence = [
     { cmd = "ruff format --check ." },
     { cmd = "ruff check ." },
-    { cmd = "mypy" },
 ]
+
+[tool.poe.tasks.typecheck]
+help = "Check types with mypy"
+cmd = "mypy"
+
+[tool.poe.tasks.docs-gen]
+help = "Regenerate the pages in docs/reference/ from their sources"
+cmd = "python -m ops.gen_docs"
+
+[tool.poe.tasks.docs-check]
+help = "Run every documentation check. Changes nothing"
+cmd = "python -m ops.docs_check"
+
+[tool.poe.tasks.docs-stale]
+help = "List pages that are older than a file they cover"
+cmd = "python -m ops.docs_check --stale"
 
 [tool.poe.tasks.psql]
 help = "Open psql in the database container"
