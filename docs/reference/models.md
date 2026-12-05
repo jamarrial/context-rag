@@ -17,3 +17,12 @@ Which model does each job use. Generated from `app/llm/models.toml`. The first c
 | --- | --- |
 | `evaluator` | `anthropic:claude-haiku-5-5` |
 | `rule_compiler` | `anthropic:claude-sonnet-5-5` |
+
+## Retrieval models
+
+These run in-process. `uv run poe models` downloads them.
+
+| Role | Model |
+| --- | --- |
+| Embedder | `Qwen/Qwen3-Embedding-0.6B` |
+| Reranker | `BAAI/bge-reranker-v2-m3` |

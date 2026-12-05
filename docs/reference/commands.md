@@ -15,22 +15,23 @@ Run each as `uv run poe <task>`. Generated from the task table in `pyproject.tom
 
 | Task | What it does |
 | --- | --- |
-| `bootstrap` | Build the environment from nothing: check the machine, create `.env`, start the database, migrate, download models |
-| `dev` | Start the tracing server, the API and the client together |
-| `check` | Prove the environment works: database, models, tracing, tests, docs |
-| `reset` | Remove state by level. Flags: `--data`, `--all`, `--env`, `--models` |
-| `doctor` | Check that Podman works and the needed ports are free |
-| `env` | Create `.env` from `.env.example` if it does not exist |
-| `up` | Start the database and wait until it is ready |
-| `down` | Stop the database |
+| `bootstrap` | Build this machine's state: environment file, database, migrations, models |
+| `doctor` | Check Podman, the Compose provider and the project's ports |
+| `env` | Create .env from .env.example. Never overwrites an existing .env |
+| `up` | Start PostgreSQL, wait for it, and create the MLflow database |
+| `down` | Stop and remove the PostgreSQL container. Data stays in its volume |
 | `migrate` | Apply database migrations |
-| `models` | Download the retrieval models |
-| `mlflow` | Start the tracing server alone |
-| `api` | Start the API alone |
-| `ui` | Start the client alone |
-| `psql` | Open a SQL prompt on the `rag` database |
-| `lint` | Check formatting, style and docstrings |
-| `typecheck` | Check types |
-| `docs-gen` | Regenerate the reference pages |
-| `docs-stale` | List pages whose covered files changed after the page |
-| `docs-check` | Run every documentation check |
+| `models` | Download the retrieval models named in app/llm/models.toml |
+| `kit` | Install the agent-kit plugin for Claude Code |
+| `mlflow` | Start the MLflow server on 127.0.0.1:5000 |
+| `api` | Start the API with reload on 127.0.0.1:8000 |
+| `ui` | Start the Streamlit client on 127.0.0.1:8501 |
+| `dev` | Run MLflow, the API and the client together. One failure stops all three |
+| `check` | Verify the stack. Needs `dev` running and an API key in .env |
+| `check-db` | Check the database connection and the vector extension |
+| `check-models` | Load the retrieval models and rank two sample texts |
+| `check-trace` | Send one model call through the graph and record its trace in MLflow |
+| `test` | Run the test suite |
+| `lint` | Check formatting, lint rules and types. Changes nothing |
+| `psql` | Open psql in the database container |
+| `reset` | Remove setup state. Flags: --data, --all, --env, --models, --yes |

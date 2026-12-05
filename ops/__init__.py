@@ -1,5 +1,6 @@
-"""Setup scripts: each one makes this machine match the files committed in the repo.
+"""Scripts started through Poe tasks, for example ``uv run poe doctor``.
 
-Every script is safe to rerun and is started through a Poe task, for example
-``uv run poe doctor``. Checks that verify state live in ``scripts/``.
+Setup scripts make this machine match the files committed in the repo, and
+each is safe to rerun. Documentation scripts write and check the pages in
+``docs/``. Checks that verify the running stack live in ``scripts/``.
 """
