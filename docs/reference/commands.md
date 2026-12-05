@@ -37,5 +37,6 @@ Run each as `uv run poe <task>`. Generated from the task table in `pyproject.tom
 | `docs-gen` | Regenerate the pages in docs/reference/ from their sources |
 | `docs-check` | Run every documentation check. Changes nothing |
 | `docs-stale` | List pages that are older than a file they cover |
+| `changes-preview` | Show the changelog the change records would produce. Writes nothing |
 | `psql` | Open psql in the database container |
 | `reset` | Remove setup state. Flags: --data, --all, --env, --models, --yes |

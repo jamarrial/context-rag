@@ -1,6 +1,6 @@
 [project]
 name = "context-rag"
-version = "0.1.0"
+version = "0.0.0"
 requires-python = ">=3.13"
 dependencies = [
     "fastapi[standard]",
@@ -33,7 +33,12 @@ dev = [
     "poethepoet>=0.49.0",
     "ruff>=0.17.6",
     "mypy>=2.4.1",
+    "towncrier>=26.9.0",
 ]
+
+[tool.uv]
+# `uv version --bump`, which sets the version at a release, needs this uv.
+required-version = ">=0.13.10"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
@@ -71,6 +76,40 @@ files = ["app", "ops", "scripts", "main.py"]
 init_forbid_extra = true
 init_typed = true
 warn_required_dynamic_aliases = true
+
+# Change records. One file per noticeable effect, in changes/, named
+# `+short-name.<type>.md`. A release compiles them into the changelog.
+[tool.towncrier]
+name = "Context RAG"
+directory = "changes"
+filename = "docs/releases/changelog.md"
+title_format = "## {version} ({project_date})"
+# An empty list makes `towncrier build` reject a record with an unknown type.
+ignore = []
+
+[[tool.towncrier.type]]
+directory = "added"
+name = "Added"
+
+[[tool.towncrier.type]]
+directory = "changed"
+name = "Changed"
+
+[[tool.towncrier.type]]
+directory = "fixed"
+name = "Fixed"
+
+[[tool.towncrier.type]]
+directory = "removed"
+name = "Removed"
+
+[[tool.towncrier.type]]
+directory = "action"
+name = "Action needed"
+
+[[tool.towncrier.type]]
+directory = "internal"
+name = "Internal"
 
 # Commands. Run one with `uv run poe <task>`; list them with `uv run poe`.
 # Tasks whose name starts with an underscore are steps of another task.
@@ -186,6 +225,10 @@ cmd = "python -m ops.docs_check"
 [tool.poe.tasks.docs-stale]
 help = "List pages that are older than a file they cover"
 cmd = "python -m ops.docs_check --stale"
+
+[tool.poe.tasks.changes-preview]
+help = "Show the changelog the change records would produce. Writes nothing"
+cmd = "towncrier build --draft --version Unreleased"
 
 [tool.poe.tasks.psql]
 help = "Open psql in the database container"
