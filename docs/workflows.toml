@@ -1,0 +1,309 @@
+# Every workflow a person or a program can carry out with Context RAG.
+# This file is the single list of what the product does. The Workflows page is generated from it.
+#
+# reader:  user | validator | policy-owner | admin | integrator | operator | contributor
+# group:   start | prepare | evaluate | validate | policies | administer | integrate | run | improve | contribute
+# stage:   the build stage that delivers it. 0 means not yet scheduled.
+# status:  planned     nothing a reader can use yet
+#          built       it works, and its page is not finished
+#          documented  it works, and its page meets the readiness list in docs/build/documentation.md
+# mvp:     true if the first release needs it documented
+# entry:   how a reader reaches it: a screen, a route, a tool, a command or a file
+
+[[workflow]]
+id = "install"
+title = "Install and run on your own machine"
+reader = "operator"
+group = "run"
+stage = 2
+status = "built"
+page = "build/getting-started.md"
+mvp = true
+entry = ["uv run poe bootstrap", "uv run poe dev", "uv run poe check"]
+
+[[workflow]]
+id = "start-over"
+title = "Start over from a clean state"
+reader = "operator"
+group = "run"
+stage = 2
+status = "built"
+page = "build/starting-over.md"
+mvp = false
+entry = ["uv run poe reset"]
+
+[[workflow]]
+id = "change-model"
+title = "Change which AI model does a job"
+reader = "operator"
+group = "run"
+stage = 2
+status = "built"
+page = "build/configuration.md"
+mvp = false
+entry = ["app/llm/models.toml"]
+
+[[workflow]]
+id = "trace-request"
+title = "Follow one AI request from start to finish"
+reader = "operator"
+group = "run"
+stage = 2
+status = "built"
+page = "build/tracing.md"
+mvp = false
+entry = ["http://127.0.0.1:5000"]
+
+[[workflow]]
+id = "change-code"
+title = "Change the code with the AI assistant"
+reader = "contributor"
+group = "contribute"
+stage = 2
+status = "built"
+page = "build/ai-assistant.md"
+mvp = false
+entry = ["/agent-kit:plan-change"]
+
+[[workflow]]
+id = "document-change"
+title = "Keep the docs in step with a change"
+reader = "contributor"
+group = "contribute"
+stage = 2
+status = "built"
+page = "build/documentation.md"
+mvp = false
+entry = ["uv run poe docs-gen", "uv run poe docs-check", "uv run poe docs-stale"]
+
+[[workflow]]
+id = "record-change"
+title = "Record a change for the next release"
+reader = "contributor"
+group = "contribute"
+stage = 2
+status = "built"
+page = "build/releasing.md"
+mvp = false
+entry = ["uv run poe changes-preview"]
+
+[[workflow]]
+id = "sign-in"
+title = "Sign in"
+reader = "user"
+group = "start"
+stage = 0
+status = "planned"
+page = ""
+mvp = false
+entry = ["POST /v1/auth/token"]
+
+[[workflow]]
+id = "manage-members"
+title = "Add people to an organization and set their roles"
+reader = "admin"
+group = "administer"
+stage = 3
+status = "planned"
+page = ""
+mvp = false
+entry = []
+
+[[workflow]]
+id = "call-api"
+title = "Call the API from your own code"
+reader = "integrator"
+group = "integrate"
+stage = 3
+status = "planned"
+page = ""
+mvp = true
+entry = ["/v1"]
+
+[[workflow]]
+id = "create-experience"
+title = "Create an experience"
+reader = "user"
+group = "prepare"
+stage = 4
+status = "planned"
+page = ""
+mvp = true
+entry = ["POST /v1/orgs/{org}/experiences"]
+
+[[workflow]]
+id = "add-items"
+title = "Add documents to an experience"
+reader = "user"
+group = "prepare"
+stage = 4
+status = "planned"
+page = ""
+mvp = true
+entry = ["POST /v1/orgs/{org}/experiences/{exp}/items"]
+
+[[workflow]]
+id = "create-policy"
+title = "Create a policy and add a draft version"
+reader = "policy-owner"
+group = "policies"
+stage = 4
+status = "planned"
+page = ""
+mvp = true
+entry = ["POST /v1/orgs/{org}/policies"]
+
+[[workflow]]
+id = "edit-rules"
+title = "Enter and edit the rules of a draft version"
+reader = "policy-owner"
+group = "policies"
+stage = 4
+status = "planned"
+page = ""
+mvp = true
+entry = []
+
+[[workflow]]
+id = "activate-version"
+title = "Activate or retire a policy version"
+reader = "admin"
+group = "policies"
+stage = 4
+status = "planned"
+page = ""
+mvp = true
+entry = []
+
+[[workflow]]
+id = "check-gaps"
+title = "Check what an experience is missing before evaluating it"
+reader = "user"
+group = "prepare"
+stage = 5
+status = "planned"
+page = ""
+mvp = false
+entry = []
+
+[[workflow]]
+id = "evaluate"
+title = "Evaluate an experience against a policy"
+reader = "user"
+group = "evaluate"
+stage = 5
+status = "planned"
+page = ""
+mvp = true
+entry = ["POST /v1/orgs/{org}/experiences/{exp}/evaluations"]
+
+[[workflow]]
+id = "read-questionnaire"
+title = "Read a completed questionnaire and its citations"
+reader = "user"
+group = "evaluate"
+stage = 5
+status = "planned"
+page = ""
+mvp = true
+entry = []
+
+[[workflow]]
+id = "explain-answer"
+title = "See why an answer came out as it did"
+reader = "user"
+group = "evaluate"
+stage = 5
+status = "planned"
+page = ""
+mvp = false
+entry = []
+
+[[workflow]]
+id = "validate"
+title = "Confirm or correct every answer in a questionnaire"
+reader = "validator"
+group = "validate"
+stage = 6
+status = "planned"
+page = ""
+mvp = true
+entry = []
+
+[[workflow]]
+id = "review-differences"
+title = "Review where validators disagreed with the automation"
+reader = "admin"
+group = "validate"
+stage = 7
+status = "planned"
+page = ""
+mvp = false
+entry = []
+
+[[workflow]]
+id = "build-test-set"
+title = "Build a test set from validated runs"
+reader = "operator"
+group = "improve"
+stage = 7
+status = "planned"
+page = ""
+mvp = false
+entry = []
+
+[[workflow]]
+id = "connect-agent"
+title = "Connect an AI agent to Context RAG"
+reader = "integrator"
+group = "integrate"
+stage = 8
+status = "planned"
+page = ""
+mvp = false
+entry = []
+
+[[workflow]]
+id = "ask"
+title = "Ask a question about one experience"
+reader = "user"
+group = "evaluate"
+stage = 0
+status = "planned"
+page = ""
+mvp = false
+entry = ["POST /v1/orgs/{org}/experiences/{exp}:ask"]
+
+[[workflow]]
+id = "replay"
+title = "Replay past experiences against a draft policy version"
+reader = "policy-owner"
+group = "policies"
+stage = 0
+status = "planned"
+page = ""
+mvp = false
+entry = []
+
+[[workflow]]
+id = "read-audit"
+title = "See who read or changed what"
+reader = "admin"
+group = "administer"
+stage = 0
+status = "planned"
+page = ""
+mvp = false
+entry = ["GET /v1/admin/audit-events"]
+
+[[workflow]]
+id = "compare-change"
+title = "Compare a model or prompt change before adopting it"
+reader = "operator"
+group = "improve"
+stage = 0
+status = "planned"
+page = ""
+mvp = false
+entry = []
+

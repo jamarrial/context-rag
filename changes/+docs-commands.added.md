@@ -1,0 +1,1 @@
+Three commands keep the docs in step with the code: `uv run poe docs-gen` regenerates the reference pages, `uv run poe docs-check` checks every page against the repository, and `uv run poe docs-stale` lists the pages that are older than a file they cover. See [Documentation](../build/documentation.md).

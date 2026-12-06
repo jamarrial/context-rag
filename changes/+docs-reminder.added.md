@@ -1,0 +1,1 @@
+In Claude Code, a reminder names the docs pages to review when a turn ends with uncommitted changes to files those pages cover. See [Working with the AI assistant](../build/ai-assistant.md#the-docs-reminder).

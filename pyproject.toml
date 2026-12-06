@@ -1,6 +1,6 @@
 [project]
 name = "context-rag"
-version = "0.1.0"
+version = "0.0.0"
 requires-python = ">=3.13"
 dependencies = [
     "fastapi[standard]",
@@ -33,7 +33,12 @@ dev = [
     "poethepoet>=0.49.0",
     "ruff>=0.17.6",
     "mypy>=2.4.1",
+    "towncrier>=26.9.0",
 ]
+
+[tool.uv]
+# `uv version --bump`, which sets the version at a release, needs this uv.
+required-version = ">=0.13.10"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
@@ -47,9 +52,16 @@ force-exclude = true
 
 [tool.ruff.lint]
 # Adds whole rule families to Ruff's default set. `select` would replace it.
-extend-select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "ASYNC", "FAST"]
-# The formatter owns line length.
-ignore = ["E501"]
+extend-select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "ASYNC", "FAST", "D", "ANN"]
+# E501: the formatter owns line length. D104: a package needs no docstring.
+ignore = ["E501", "D104"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Docstrings and annotations are required in app/ and ops/ only.
+"!{app,ops}/**.py" = ["D", "ANN"]
 
 [tool.ruff.format]
 docstring-code-format = true
@@ -64,6 +76,40 @@ files = ["app", "ops", "scripts", "main.py"]
 init_forbid_extra = true
 init_typed = true
 warn_required_dynamic_aliases = true
+
+# Change records. One file per noticeable effect, in changes/, named
+# `+short-name.<type>.md`. A release compiles them into the changelog.
+[tool.towncrier]
+name = "Context RAG"
+directory = "changes"
+filename = "docs/releases/changelog.md"
+title_format = "## {version} ({project_date})"
+# An empty list makes `towncrier build` reject a record with an unknown type.
+ignore = []
+
+[[tool.towncrier.type]]
+directory = "added"
+name = "Added"
+
+[[tool.towncrier.type]]
+directory = "changed"
+name = "Changed"
+
+[[tool.towncrier.type]]
+directory = "fixed"
+name = "Fixed"
+
+[[tool.towncrier.type]]
+directory = "removed"
+name = "Removed"
+
+[[tool.towncrier.type]]
+directory = "action"
+name = "Action needed"
+
+[[tool.towncrier.type]]
+directory = "internal"
+name = "Internal"
 
 # Commands. Run one with `uv run poe <task>`; list them with `uv run poe`.
 # Tasks whose name starts with an underscore are steps of another task.
@@ -138,8 +184,16 @@ help = "Run MLflow, the API and the client together. One failure stops all three
 parallel = ["mlflow", "api", "ui"]
 
 [tool.poe.tasks.check]
-help = "Verify the stack. Needs `dev` running and an API key in .env"
-sequence = ["check-db", "check-models", "check-trace", "test"]
+help = "Verify the code, the docs and the stack. Needs `dev` running and an API key in .env"
+sequence = [
+    "lint",
+    "typecheck",
+    "docs-check",
+    "check-db",
+    "check-models",
+    "check-trace",
+    "test",
+]
 
 [tool.poe.tasks.check-db]
 help = "Check the database connection and the vector extension"
@@ -158,12 +212,31 @@ help = "Run the test suite"
 cmd = "pytest"
 
 [tool.poe.tasks.lint]
-help = "Check formatting, lint rules and types. Changes nothing"
+help = "Check formatting, lint rules and docstrings. Changes nothing"
 sequence = [
     { cmd = "ruff format --check ." },
     { cmd = "ruff check ." },
-    { cmd = "mypy" },
 ]
+
+[tool.poe.tasks.typecheck]
+help = "Check types with mypy"
+cmd = "mypy"
+
+[tool.poe.tasks.docs-gen]
+help = "Regenerate the pages in docs/reference/ from their sources"
+cmd = "python -m ops.gen_docs"
+
+[tool.poe.tasks.docs-check]
+help = "Run every documentation check. Changes nothing"
+cmd = "python -m ops.docs_check"
+
+[tool.poe.tasks.docs-stale]
+help = "List pages that are older than a file they cover"
+cmd = "python -m ops.docs_check --stale"
+
+[tool.poe.tasks.changes-preview]
+help = "Show the changelog the change records would produce. Writes nothing"
+cmd = "towncrier build --draft --version Unreleased"
 
 [tool.poe.tasks.psql]
 help = "Open psql in the database container"
