@@ -40,6 +40,20 @@ class OperationStatus(StrEnum):
     FAILED = "failed"
 
 
+class OperationErrorCode(StrEnum):
+    """Why an operation failed."""
+
+    UNSUPPORTED_TYPE = "unsupported_type"
+    TOO_LARGE = "too_large"
+    TOO_MANY_PAGES = "too_many_pages"
+    UNREADABLE = "unreadable"
+    MODELS_MISSING = "models_missing"
+    NO_TEXT = "no_text"
+    EMBEDDING_FAILED = "embedding_failed"
+    INTERRUPTED = "interrupted"
+    INTERNAL_ERROR = "internal_error"
+
+
 def values(kind: type[StrEnum]) -> str:
     """Return the members of ``kind`` as a quoted SQL list, for a check constraint."""
     return ", ".join(f"'{member.value}'" for member in kind)

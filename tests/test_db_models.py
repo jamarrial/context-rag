@@ -171,3 +171,18 @@ async def test_every_table_but_organization_has_org_id(db: None) -> None:
         )
 
     assert rows.scalars().all() == []
+
+
+async def test_an_item_holds_one_chunk_per_position(db: None) -> None:
+    async with session_factory()() as session:
+        parent = experience()
+        session.add(parent)
+        await session.flush()
+        document = item(parent)
+        session.add(document)
+        await session.flush()
+        session.add(chunk(document, 0, "Pay stub", vector(1.0)))
+        await session.flush()
+        session.add(chunk(document, 0, "Pay stub again", vector(1.0)))
+        with pytest.raises(IntegrityError):
+            await session.flush()

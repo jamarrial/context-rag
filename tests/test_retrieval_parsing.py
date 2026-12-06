@@ -120,7 +120,9 @@ def test_the_models_reset_removes_are_the_ones_the_pdf_reader_loaded() -> None:
     assert {DOCLING_LAYOUT_REPO, DOCLING_TABLE_REPO} <= cached
 
 
-def test_a_pdf_without_downloaded_models_names_the_command(tmp_path: Path) -> None:
+def test_a_pdf_without_downloaded_models_fails_as_models_missing(
+    tmp_path: Path,
+) -> None:
     script = (
         "from app.retrieval.parsing import ParseError, parse\n"
         "from tests.fixtures import samples\n"
@@ -147,4 +149,4 @@ def test_a_pdf_without_downloaded_models_names_the_command(tmp_path: Path) -> No
     )
 
     assert "models_missing | " in result.stdout, result.stderr[-2000:]
-    assert "uv run poe models" in result.stdout
+    assert "not available on the server" in result.stdout

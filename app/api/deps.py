@@ -15,9 +15,16 @@ OrgSlug = Annotated[
         description="The organization's short name. The one organization is `default`."
     ),
 ]
-ExperienceId = Annotated[UUID, Path(description="The id of the experience.")]
-ItemId = Annotated[UUID, Path(description="The id of the item.")]
-OperationId = Annotated[UUID, Path(description="The id of the operation.")]
+ExperienceId = Annotated[
+    UUID, Path(description="The `id` returned when the experience was created.")
+]
+ItemId = Annotated[
+    UUID, Path(description="The `item.id` returned when the file was uploaded.")
+]
+OperationId = Annotated[
+    UUID,
+    Path(description="The `operation.id` returned when the file was uploaded."),
+]
 
 
 async def caller() -> Principal:

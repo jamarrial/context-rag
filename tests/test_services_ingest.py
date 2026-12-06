@@ -1,5 +1,6 @@
 from uuid import UUID, uuid4
 
+import anyio
 import pytest
 from sqlalchemy import select, text
 
@@ -9,7 +10,7 @@ from app.db.models import InstanceChunk
 from app.domain.experience import ExperienceCreate
 from app.domain.principal import FIXED_PRINCIPAL
 from app.retrieval.parsing import load_parse
-from app.services import experiences, items, operations
+from app.services import experiences, ingest, items, operations
 from app.services.ingest import PARSE_SUFFIX, run_ingest
 from tests.fakes import FakeEmbedder, FakeProfiler, count
 from tests.fixtures import samples
@@ -184,3 +185,83 @@ async def test_operations_a_restart_interrupted_are_failed_at_start(
     assert item.status == "failed"
     assert await count("instance_item", id=running_item, status="failed") == 1
     assert await operations.fail_interrupted_operations() == 0
+
+
+async def test_an_item_deleted_while_it_is_profiled_leaves_nothing_behind(
+    db: None, fakes: None, profiler: FakeProfiler
+) -> None:
+    experience_id, item_id, operation_id = await upload("lease.md", LEASE)
+    digest = (
+        await items.get_item(FIXED_PRINCIPAL, experience_id, item_id)
+    ).content_hash
+
+    async def delete_it() -> None:
+        await items.delete_item(FIXED_PRINCIPAL, experience_id, item_id)
+
+    profiler.before_answer = delete_it
+
+    await run_ingest(operation_id)
+
+    store = blob_store()
+    assert (store.exists(digest), store.exists(digest, PARSE_SUFFIX)) == (False, False)
+    assert await count("instance_item", id=item_id) == 0
+    assert await count("instance_chunk", item_id=item_id) == 0
+
+
+async def test_an_item_deleted_while_it_is_parsed_is_not_sent_to_the_model(
+    db: None, fakes: None, profiler: FakeProfiler, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    experience_id, item_id, operation_id = await upload("lease.md", LEASE)
+    digest = (
+        await items.get_item(FIXED_PRINCIPAL, experience_id, item_id)
+    ).content_hash
+    real_parse = ingest.parse
+
+    def parse_then_delete(*args: object, **kwargs: object) -> object:
+        document = real_parse(*args, **kwargs)  # type: ignore[arg-type]
+        anyio.from_thread.run(
+            items.delete_item, FIXED_PRINCIPAL, experience_id, item_id
+        )
+        return document
+
+    monkeypatch.setattr(ingest, "parse", parse_then_delete)
+
+    await run_ingest(operation_id)
+
+    assert profiler.texts == []
+    assert not blob_store().exists(digest)
+    assert not blob_store().exists(digest, PARSE_SUFFIX)
+
+
+async def test_an_operation_closed_meanwhile_keeps_the_state_it_was_given(
+    db: None, fakes: None, profiler: FakeProfiler
+) -> None:
+    experience_id, item_id, operation_id = await upload("lease.md", LEASE)
+
+    async def restart() -> None:
+        await operations.fail_interrupted_operations()
+
+    profiler.before_answer = restart
+
+    await run_ingest(operation_id)
+
+    operation = await operations.get_operation(FIXED_PRINCIPAL, operation_id)
+    item = await items.get_item(FIXED_PRINCIPAL, experience_id, item_id)
+    assert operation.error is not None
+    assert (operation.status, operation.error.code) == ("failed", "interrupted")
+    assert item.status == "failed"
+    assert await count("instance_chunk", item_id=item_id) == 0
+
+
+async def test_a_failure_tells_the_caller_nothing_about_the_inside(
+    db: None, fakes: None, embedder: FakeEmbedder
+) -> None:
+    _, _, operation_id = await upload("lease.md", LEASE)
+    embedder.fail_documents = True
+
+    await run_ingest(operation_id)
+
+    operation = await operations.get_operation(FIXED_PRINCIPAL, operation_id)
+    assert operation.error is not None
+    assert operation.error.detail == "The text could not be turned into vectors."
+    assert "RuntimeError" not in operation.error.detail

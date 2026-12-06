@@ -223,7 +223,7 @@ help = "Check types with mypy"
 cmd = "mypy"
 
 [tool.poe.tasks.docs-gen]
-help = "Regenerate the pages in docs/reference/ from their sources"
+help = "Regenerate the pages in docs/reference/ and openapi.json from their sources"
 cmd = "python -m ops.gen_docs"
 
 [tool.poe.tasks.docs-check]

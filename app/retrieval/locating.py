@@ -62,6 +62,15 @@ def _normalized_spans(text: str, quote: str) -> list[tuple[int, int]]:
     ]
 
 
+def contains(text: str, part: str) -> bool:
+    """Say whether ``part`` occurs in ``text``, ignoring case, punctuation and spacing.
+
+    An empty ``part``, or one that is only punctuation, occurs nowhere.
+    """
+    folded_part, _ = _normalize(part)
+    return bool(folded_part) and folded_part in _normalize(text)[0]
+
+
 def locate_quote(document: DoclingDocument, quote: str) -> list[QuotePlace]:
     """Return every place a quote occurs in a parsed document.
 

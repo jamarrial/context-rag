@@ -8,9 +8,12 @@ from app.db.models import Operation as OperationRow
 from app.domain.errors import NotFoundError
 from app.domain.operation import Operation, OperationError
 from app.domain.principal import Principal
-from app.domain.states import OperationKind, OperationStatus
+from app.domain.states import OperationErrorCode, OperationKind, OperationStatus
 
-INTERRUPTED = "interrupted"
+INTERRUPTED = OperationErrorCode.INTERRUPTED
+INTERRUPTED_DETAIL = (
+    "The application stopped before this finished. Upload the file again."
+)
 
 
 def to_operation(row: OperationRow) -> Operation:
@@ -21,7 +24,9 @@ def to_operation(row: OperationRow) -> Operation:
         status=OperationStatus(row.status),
         item_id=row.item_id,
         error=(
-            OperationError(code=row.error_code, detail=row.error_detail or "")
+            OperationError(
+                code=OperationErrorCode(row.error_code), detail=row.error_detail or ""
+            )
             if row.error_code
             else None
         ),
@@ -58,7 +63,7 @@ async def fail_interrupted_operations() -> int:
         count = await repositories.fail_unfinished_operations(
             session,
             code=INTERRUPTED,
-            detail="The application stopped before this finished. Upload the file again.",
+            detail=INTERRUPTED_DETAIL,
         )
         await session.commit()
     return count

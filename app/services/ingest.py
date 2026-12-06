@@ -1,8 +1,8 @@
 """Read an uploaded file and make it searchable.
 
 One run parses the file, profiles it, splits it into chunks, embeds them and
-stores everything in one transaction. A run never raises: it records how it
-ended on its operation.
+stores everything in one transaction. A run records how it ended on its
+operation and raises nothing.
 """
 
 import logging
@@ -13,13 +13,13 @@ from anyio import to_thread
 from docling_core.types.doc.document import DoclingDocument
 
 from app.db import repositories
-from app.db.blobs import blob_store
+from app.db.blobs import BlobStore, blob_store
 from app.db.engine import session_factory
 from app.db.models import InstanceChunk, InstanceItem
 from app.db.models import Operation as OperationRow
 from app.domain.limits import INGEST_LIMITS, IngestLimits
 from app.domain.profile import PROFILE_SCHEMA_VERSION
-from app.domain.states import ItemStatus, OperationStatus
+from app.domain.states import ItemStatus, OperationErrorCode, OperationStatus
 from app.retrieval.chunking import Chunk, chunk_document, chunker_settings
 from app.retrieval.parsing import ParseError, dump_parse, parse
 from app.services.profiling import ProfileResult, UploadFacts, build_profile
@@ -32,11 +32,15 @@ logger = logging.getLogger(__name__)
 class IngestError(Exception):
     """An ingest cannot finish. ``code`` and ``detail`` go on its operation."""
 
-    def __init__(self, code: str, detail: str) -> None:
-        """Record why the ingest stopped."""
+    def __init__(self, code: OperationErrorCode, detail: str) -> None:
+        """Record why the ingest stopped, in words for the caller."""
         super().__init__(detail)
         self.code = code
         self.detail = detail
+
+
+class _ItemGoneError(Exception):
+    """The item was deleted while its ingest ran."""
 
 
 async def _start(operation_id: UUID) -> InstanceItem | None:
@@ -58,18 +62,37 @@ async def _start(operation_id: UUID) -> InstanceItem | None:
         return item
 
 
-async def _fail(operation_id: UUID, item_id: UUID, code: str, detail: str) -> None:
+async def _fail(
+    operation_id: UUID, item_id: UUID, code: OperationErrorCode, detail: str
+) -> None:
+    """Record a failure, unless the operation has already been closed."""
     async with session_factory()() as session:
+        item = await repositories.item_for_update(session, item_id)
         operation = await session.get(OperationRow, operation_id)
-        item = await session.get(InstanceItem, item_id)
-        if operation is not None:
-            operation.status = OperationStatus.FAILED
-            operation.error_code = code
-            operation.error_detail = detail
-            operation.finished_at = repositories.now()
+        if operation is None or operation.status != OperationStatus.RUNNING:
+            return
+        operation.status = OperationStatus.FAILED
+        operation.error_code = code
+        operation.error_detail = detail
+        operation.finished_at = repositories.now()
         if item is not None:
             item.status = ItemStatus.FAILED
         await session.commit()
+
+
+async def _remove_orphaned_files(content_hash: str) -> None:
+    """Delete the files of an upload that no item holds any more."""
+    async with session_factory()() as session:
+        await repositories.lock_content_hash(session, content_hash)
+        if not await repositories.items_with_hash(session, content_hash):
+            await to_thread.run_sync(blob_store().delete, content_hash)
+        await session.commit()
+
+
+async def _require_item(item_id: UUID) -> None:
+    async with session_factory()() as session:
+        if await session.get(InstanceItem, item_id) is None:
+            raise _ItemGoneError
 
 
 async def _store(
@@ -80,14 +103,21 @@ async def _store(
     profiled: ProfileResult,
     runtime: Runtime,
 ) -> None:
-    """Write the chunks and the item's final state in one transaction."""
+    """Write the chunks and the item's final state in one transaction.
+
+    Nothing is written unless the operation is still running: an operation
+    that was closed meanwhile keeps the state it was given.
+    """
     settings = chunker_settings(runtime.tokenizer_model, runtime.max_chunk_tokens)
     async with session_factory()() as session:
-        item = await session.get(InstanceItem, item_id)
+        # The item's row is held, so no second ingest stores chunks beside these.
+        item = await repositories.item_for_update(session, item_id)
+        if item is None:
+            raise _ItemGoneError
         operation = await session.get(OperationRow, operation_id)
-        if item is None or operation is None:
+        if operation is None or operation.status != OperationStatus.RUNNING:
             return
-        await repositories.delete_chunks(session, item_id)
+        await repositories.delete_chunks(session, item.org_id, item_id)
         session.add_all(
             InstanceChunk(
                 item_id=item.id,
@@ -115,6 +145,12 @@ async def _store(
         await session.commit()
 
 
+def _write_parse(
+    store: BlobStore, content_hash: str, document: DoclingDocument
+) -> None:
+    store.write(content_hash, PARSE_SUFFIX, dump_parse(document))
+
+
 async def _ingest(
     operation_id: UUID, item: InstanceItem, runtime: Runtime, limits: IngestLimits
 ) -> None:
@@ -131,10 +167,15 @@ async def _ingest(
             )
         )
     except ParseError as error:
-        raise IngestError(error.code, error.detail) from error
-    await to_thread.run_sync(
-        store.write, item.content_hash, PARSE_SUFFIX, dump_parse(document)
-    )
+        if error.code == OperationErrorCode.MODELS_MISSING:
+            logger.error(
+                "The models that read a PDF are not downloaded. "
+                "Run `uv run poe models`."
+            )
+        raise IngestError(OperationErrorCode(error.code), error.detail) from error
+    # A document deleted while it was parsed is not stored and not sent to a model.
+    await _require_item(item.id)
+    await to_thread.run_sync(_write_parse, store, item.content_hash, document)
     profiled = await build_profile(
         document,
         UploadFacts(
@@ -154,15 +195,18 @@ async def _ingest(
         )
     )
     if not chunks:
-        raise IngestError("no_text", "No text could be read from the file.")
+        raise IngestError(
+            OperationErrorCode.NO_TEXT, "No text could be read from the file."
+        )
     try:
         vectors = await to_thread.run_sync(
             runtime.embedder.embed_documents, [chunk.embedded_text for chunk in chunks]
         )
     except Exception as error:
+        logger.exception("Embedding failed for operation %s", operation_id)
         raise IngestError(
-            "embedding_failed",
-            f"The text could not be embedded ({type(error).__name__}).",
+            OperationErrorCode.EMBEDDING_FAILED,
+            "The text could not be turned into vectors.",
         ) from error
     await _store(operation_id, item.id, chunks, vectors, profiled, runtime)
 
@@ -174,25 +218,36 @@ async def run_ingest(
 
     The operation must be pending. It ends as ``succeeded`` with the item
     ``ready``, or as ``failed`` with a code and the item ``failed``. A failed
-    ingest leaves no chunks. The parser and the embedder run in worker
-    threads, so other requests are served meanwhile.
+    ingest leaves no chunks. If the item is deleted while this runs, nothing
+    is stored and the files this run wrote are removed. The parser and the
+    embedder run in worker threads, so other requests are served meanwhile.
+
+    This never raises. If the database cannot be reached, the operation stays
+    unfinished, and the same upload may start it again once it is stale.
 
     Args:
         operation_id: An operation returned by ``upload_item``.
         limits: The page limit, the profiler's budget and its retries.
     """
-    item = await _start(operation_id)
-    if item is None:
-        return
     try:
-        await _ingest(operation_id, item, get_runtime(), limits)
-    except IngestError as error:
-        await _fail(operation_id, item.id, error.code, error.detail)
-    except Exception as error:
-        logger.exception("Ingest operation %s failed", operation_id)
-        await _fail(
-            operation_id,
-            item.id,
-            "internal_error",
-            f"The file could not be processed ({type(error).__name__}).",
+        item = await _start(operation_id)
+        if item is None:
+            return
+        try:
+            await _ingest(operation_id, item, get_runtime(), limits)
+        except _ItemGoneError:
+            await _remove_orphaned_files(item.content_hash)
+        except IngestError as error:
+            await _fail(operation_id, item.id, error.code, error.detail)
+        except Exception:
+            logger.exception("Ingest operation %s failed", operation_id)
+            await _fail(
+                operation_id,
+                item.id,
+                OperationErrorCode.INTERNAL_ERROR,
+                "The file could not be processed.",
+            )
+    except Exception:
+        logger.exception(
+            "Ingest operation %s could not record its result", operation_id
         )

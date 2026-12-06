@@ -98,6 +98,7 @@ class InstanceItem(Base):
     __tablename__ = "instance_item"
     __table_args__ = (
         UniqueConstraint("experience_id", "content_hash"),
+        Index("ix_instance_item_content_hash", "content_hash"),
         CheckConstraint(f"kind IN ({values(ItemKind)})", name="kind"),
         CheckConstraint(f"status IN ({values(ItemStatus)})", name="status"),
     )
@@ -127,6 +128,7 @@ class InstanceChunk(Base):
 
     __tablename__ = "instance_chunk"
     __table_args__ = (
+        UniqueConstraint("item_id", "position"),
         Index("ix_instance_chunk_text_search", "text_search", postgresql_using="gin"),
     )
 

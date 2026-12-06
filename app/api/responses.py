@@ -12,13 +12,21 @@ def problems(**described: str) -> Responses:
 
     Args:
         **described: A description for each status, keyed as ``s404`` for 404.
-            Every route also gets 422 for a request that is not valid.
+            Every route also gets 422 for a request that is not valid and
+            500 for a failure of the application.
 
     Returns:
         A mapping for a route's ``responses`` argument.
     """
     responses: Responses = {
-        422: {"model": Problem, "description": "The request is not valid."}
+        422: {
+            "model": Problem,
+            "description": "The request is not valid. Code `invalid_request`.",
+        },
+        500: {
+            "model": Problem,
+            "description": "The application failed. Code `internal_error`.",
+        },
     }
     for key, description in described.items():
         responses[int(key.removeprefix("s"))] = {

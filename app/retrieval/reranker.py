@@ -34,18 +34,19 @@ class CrossEncoderReranker:
         self._lock = Lock()
 
     def _loaded(self) -> CrossEncoder:
-        with self._lock:
-            if self._model is None:
-                self._model = CrossEncoder(self._model_name)
-            return self._model
+        if self._model is None:
+            self._model = CrossEncoder(self._model_name)
+        return self._model
 
     def score(self, query: str, passages: Sequence[str]) -> list[float]:
         """Return one score for each passage, in the order given. Higher is better."""
         if not passages:
             return []
-        scores = self._loaded().predict(
-            [(query, passage) for passage in passages], show_progress_bar=False
-        )
+        # One thread uses the model at a time, loading it included.
+        with self._lock:
+            scores = self._loaded().predict(
+                [(query, passage) for passage in passages], show_progress_bar=False
+            )
         return [float(score) for score in scores]
 
 

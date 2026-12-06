@@ -27,6 +27,12 @@ class IngestLimits(BaseModel):
     profile_timeout_s: float = Field(default=120.0, gt=0)
     """How many seconds one profiling call may take, retries included."""
 
+    max_quote_places: int = Field(default=20, gt=0)
+    """The most places a key field's words may occur at. Words found at more places identify nothing, and the field is dropped."""
+
+    operation_stale_s: float = Field(default=1800.0, gt=0)
+    """How many seconds an operation may stay unfinished before the same upload may start it again."""
+
 
 class SearchLimits(BaseModel):
     """How deep a search looks and how much it returns."""

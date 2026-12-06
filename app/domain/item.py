@@ -13,7 +13,7 @@ class Item(ApiModel):
     """One uploaded file and how far its ingest has come."""
 
     id: UUID
-    """The item's id."""
+    """The id to read or delete this item by."""
 
     experience_id: UUID
     """The experience the item belongs to."""
@@ -28,7 +28,7 @@ class Item(ApiModel):
     """The media type of the file, decided by its extension."""
 
     size_bytes: int
-    """The size of the file."""
+    """The size of the file, in bytes."""
 
     content_hash: str
     """The SHA-256 hash of the file's bytes."""
@@ -50,7 +50,7 @@ class ItemDetail(Item):
     """An item with what is known about its document."""
 
     profile: DocumentProfile | None
-    """The document's profile. Absent until the item is `ready`."""
+    """The document's profile. `null` until the item is `ready`."""
 
 
 class ItemPage(ApiModel):
@@ -60,7 +60,7 @@ class ItemPage(ApiModel):
     """The items on this page."""
 
     next_page_token: str | None = None
-    """Pass this as `page_token` to get the next page. Absent on the last page."""
+    """Pass this as `page_token` to get the next page. `null` on the last page."""
 
 
 class Upload(ApiModel):

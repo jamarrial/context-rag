@@ -22,10 +22,10 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "The id of the experience.",
+              "description": "The `id` returned when the experience was created.",
               "title": "Exp"
             },
-            "description": "The id of the experience."
+            "description": "The `id` returned when the experience was created."
           },
           {
             "name": "org",
@@ -61,7 +61,17 @@
             }
           },
           "422": {
-            "description": "The request is not valid.",
+            "description": "The request is not valid. Code `invalid_request`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The application failed. Code `internal_error`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -126,7 +136,17 @@
             }
           },
           "422": {
-            "description": "The request is not valid.",
+            "description": "The request is not valid. Code `invalid_request`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The application failed. Code `internal_error`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -211,7 +231,17 @@
             }
           },
           "422": {
-            "description": "The request is not valid.",
+            "description": "The request is not valid. Code `invalid_request`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The application failed. Code `internal_error`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -259,10 +289,10 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "The id of the experience.",
+              "description": "The `id` returned when the experience was created.",
               "title": "Exp"
             },
-            "description": "The id of the experience."
+            "description": "The `id` returned when the experience was created."
           },
           {
             "name": "org",
@@ -288,7 +318,17 @@
             }
           },
           "422": {
-            "description": "The request is not valid.",
+            "description": "The request is not valid. Code `invalid_request`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The application failed. Code `internal_error`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -324,10 +364,10 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "The id of the experience.",
+              "description": "The `id` returned when the experience was created.",
               "title": "Exp"
             },
-            "description": "The id of the experience."
+            "description": "The `id` returned when the experience was created."
           },
           {
             "name": "org",
@@ -346,7 +386,17 @@
             "description": "The experience is deleted"
           },
           "422": {
-            "description": "The request is not valid.",
+            "description": "The request is not valid. Code `invalid_request`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The application failed. Code `internal_error`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -374,7 +424,7 @@
           "items"
         ],
         "summary": "Upload a document",
-        "description": "Upload one file to an experience as an item.\n\nThe answer comes back at once, and the file is read afterwards. Follow the\nreturned operation until its status is `succeeded` or `failed`. An item\ncan be searched once it is `ready`.\n\nUploading the same bytes to the same experience again returns the item\nthat already holds them, with status 200, and starts nothing. If that\nitem's last operation failed, a new operation starts for it.",
+        "description": "Upload one file to an experience as an item.\n\nThe file may be at most 20 MB, and a PDF at most 100 pages. An empty file\nanswers 422 with the code `empty_file`.\n\nThe answer comes back at once, and the file is read afterwards. Follow the\nreturned operation until its status is `succeeded` or `failed`. An item\ncan be searched once it is `ready`.\n\nUploading the same bytes to the same experience again returns the item\nthat already holds them, with status 200, and starts nothing. If that\nitem's last operation failed, a new operation starts for it, and the item\ntakes the name and the date of the new upload.",
         "operationId": "upload_item",
         "parameters": [
           {
@@ -384,10 +434,10 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "The id of the experience.",
+              "description": "The `id` returned when the experience was created.",
               "title": "Exp"
             },
-            "description": "The id of the experience."
+            "description": "The `id` returned when the experience was created."
           },
           {
             "name": "org",
@@ -433,7 +483,17 @@
             }
           },
           "422": {
-            "description": "The request is not valid.",
+            "description": "The file is empty, with the code `empty_file`, or the request is not valid, with the code `invalid_request`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The application failed. Code `internal_error`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -453,7 +513,7 @@
             }
           },
           "413": {
-            "description": "The file is over the size limit. Code `too_large`.",
+            "description": "The file is over 20 MB. Code `too_large`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -489,10 +549,10 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "The id of the experience.",
+              "description": "The `id` returned when the experience was created.",
               "title": "Exp"
             },
-            "description": "The id of the experience."
+            "description": "The `id` returned when the experience was created."
           },
           {
             "name": "org",
@@ -550,7 +610,17 @@
             }
           },
           "422": {
-            "description": "The request is not valid.",
+            "description": "The request is not valid. Code `invalid_request`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The application failed. Code `internal_error`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -598,10 +668,10 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "The id of the experience.",
+              "description": "The `id` returned when the experience was created.",
               "title": "Exp"
             },
-            "description": "The id of the experience."
+            "description": "The `id` returned when the experience was created."
           },
           {
             "name": "item",
@@ -610,10 +680,10 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "The id of the item.",
+              "description": "The `item.id` returned when the file was uploaded.",
               "title": "Item"
             },
-            "description": "The id of the item."
+            "description": "The `item.id` returned when the file was uploaded."
           },
           {
             "name": "org",
@@ -639,7 +709,17 @@
             }
           },
           "422": {
-            "description": "The request is not valid.",
+            "description": "The request is not valid. Code `invalid_request`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The application failed. Code `internal_error`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -675,10 +755,10 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "The id of the experience.",
+              "description": "The `id` returned when the experience was created.",
               "title": "Exp"
             },
-            "description": "The id of the experience."
+            "description": "The `id` returned when the experience was created."
           },
           {
             "name": "item",
@@ -687,10 +767,10 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "The id of the item.",
+              "description": "The `item.id` returned when the file was uploaded.",
               "title": "Item"
             },
-            "description": "The id of the item."
+            "description": "The `item.id` returned when the file was uploaded."
           },
           {
             "name": "org",
@@ -709,7 +789,17 @@
             "description": "The item is deleted"
           },
           "422": {
-            "description": "The request is not valid.",
+            "description": "The request is not valid. Code `invalid_request`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The application failed. Code `internal_error`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -747,10 +837,10 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "The id of the operation.",
+              "description": "The `operation.id` returned when the file was uploaded.",
               "title": "Op"
             },
-            "description": "The id of the operation."
+            "description": "The `operation.id` returned when the file was uploaded."
           }
         ],
         "responses": {
@@ -765,7 +855,17 @@
             }
           },
           "422": {
-            "description": "The request is not valid.",
+            "description": "The request is not valid. Code `invalid_request`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The application failed. Code `internal_error`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -842,8 +942,12 @@
           },
           "origin": {
             "type": "string",
+            "enum": [
+              "BOTTOMLEFT",
+              "TOPLEFT"
+            ],
             "title": "Origin",
-            "description": "Where vertical positions are measured from: `BOTTOMLEFT` or `TOPLEFT`."
+            "description": "The corner of the page that vertical positions are measured from."
           }
         },
         "type": "object",
@@ -999,7 +1103,7 @@
                 "type": "null"
               }
             ],
-            "description": "What kind of document a model took it for. Absent when profiling failed."
+            "description": "What kind of document a model took it for. `null` when profiling failed."
           },
           "language": {
             "anyOf": [
@@ -1011,7 +1115,7 @@
               }
             ],
             "title": "Language",
-            "description": "The main language a model found. Absent when profiling failed."
+            "description": "The main language a model found. `null` when profiling failed."
           },
           "key_fields": {
             "items": {
@@ -1019,12 +1123,12 @@
             },
             "type": "array",
             "title": "Key Fields",
-            "description": "The facts a model named whose words code found in the parse."
+            "description": "The facts a model named whose words code found in the parse, with the value inside those words."
           },
           "key_fields_dropped": {
             "type": "integer",
             "title": "Key Fields Dropped",
-            "description": "How many facts a model named whose words are not in the parse.",
+            "description": "How many facts a model named that code could not confirm: the words are not in the parse, the value is not in the words, or the words occur at too many places to identify one.",
             "default": 0
           },
           "sensitivity": {
@@ -1045,7 +1149,7 @@
               }
             ],
             "title": "Summary",
-            "description": "A model's two-sentence summary. Absent when profiling failed."
+            "description": "A model's two-sentence summary. `null` when profiling failed."
           },
           "unreadable": {
             "items": {
@@ -1065,19 +1169,23 @@
               }
             ],
             "title": "Profiled By",
-            "description": "The model that answered. Absent when profiling failed."
+            "description": "The model that answered. `null` when profiling failed."
           },
           "profile_error": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "invalid_output",
+                  "provider_error"
+                ]
               },
               {
                 "type": "null"
               }
             ],
             "title": "Profile Error",
-            "description": "Why profiling failed: `invalid_output` or `provider_error`. Absent when it worked."
+            "description": "Why profiling failed: the model gave no valid answer, or no provider could be reached. `null` when it worked."
           }
         },
         "type": "object",
@@ -1102,7 +1210,7 @@
             "type": "string",
             "format": "uuid",
             "title": "Id",
-            "description": "The experience's id."
+            "description": "The id every other route takes in its path to name this experience."
           },
           "experience_type": {
             "type": "string",
@@ -1111,7 +1219,7 @@
           },
           "status": {
             "$ref": "#/components/schemas/ExperienceStatus",
-            "description": "`active`, or `deleted` once it has been deleted."
+            "description": "Always `active` in a response. A deleted experience is not returned by any route."
           },
           "created_at": {
             "type": "string",
@@ -1168,7 +1276,7 @@
               }
             ],
             "title": "Next Page Token",
-            "description": "Pass this as `page_token` to get the next page. Absent on the last page."
+            "description": "Pass this as `page_token` to get the next page. `null` on the last page."
           }
         },
         "type": "object",
@@ -1214,7 +1322,7 @@
             "type": "string",
             "format": "uuid",
             "title": "Id",
-            "description": "The item's id."
+            "description": "The id to read or delete this item by."
           },
           "experience_id": {
             "type": "string",
@@ -1239,7 +1347,7 @@
           "size_bytes": {
             "type": "integer",
             "title": "Size Bytes",
-            "description": "The size of the file."
+            "description": "The size of the file, in bytes."
           },
           "content_hash": {
             "type": "string",
@@ -1298,7 +1406,7 @@
             "type": "string",
             "format": "uuid",
             "title": "Id",
-            "description": "The item's id."
+            "description": "The id to read or delete this item by."
           },
           "experience_id": {
             "type": "string",
@@ -1323,7 +1431,7 @@
           "size_bytes": {
             "type": "integer",
             "title": "Size Bytes",
-            "description": "The size of the file."
+            "description": "The size of the file, in bytes."
           },
           "content_hash": {
             "type": "string",
@@ -1367,7 +1475,7 @@
                 "type": "null"
               }
             ],
-            "description": "The document's profile. Absent until the item is `ready`."
+            "description": "The document's profile. `null` until the item is `ready`."
           }
         },
         "type": "object",
@@ -1417,7 +1525,7 @@
               }
             ],
             "title": "Next Page Token",
-            "description": "Pass this as `page_token` to get the next page. Absent on the last page."
+            "description": "Pass this as `page_token` to get the next page. `null` on the last page."
           }
         },
         "type": "object",
@@ -1450,7 +1558,7 @@
               }
             ],
             "title": "Page",
-            "description": "The page the element is on, counted from 1. Absent for a file type without pages."
+            "description": "The page the element is on, counted from 1. `null` for a file type without pages."
           },
           "box": {
             "anyOf": [
@@ -1461,7 +1569,7 @@
                 "type": "null"
               }
             ],
-            "description": "The element's rectangle on its page. Absent for a file type without pages."
+            "description": "The element's rectangle on its page. `null` for a file type without pages."
           }
         },
         "type": "object",
@@ -1535,7 +1643,7 @@
             "type": "string",
             "format": "uuid",
             "title": "Id",
-            "description": "The operation's id."
+            "description": "The id to ask for this operation by."
           },
           "kind": {
             "$ref": "#/components/schemas/OperationKind",
@@ -1567,7 +1675,7 @@
                 "type": "null"
               }
             ],
-            "description": "Why it failed. Present only when `status` is `failed`."
+            "description": "Why it failed. `null` unless `status` is `failed`."
           },
           "created_at": {
             "type": "string",
@@ -1618,9 +1726,8 @@
       "OperationError": {
         "properties": {
           "code": {
-            "type": "string",
-            "title": "Code",
-            "description": "A stable name for the reason, such as `unreadable` or `interrupted`."
+            "$ref": "#/components/schemas/OperationErrorCode",
+            "description": "The reason. `unreadable`, `too_many_pages`, `no_text` and `unsupported_type` are about the file. `interrupted` means the application stopped first. The others are faults on the server."
           },
           "detail": {
             "type": "string",
@@ -1634,6 +1741,22 @@
           "detail"
         ],
         "title": "OperationError",
+        "description": "Why an operation failed."
+      },
+      "OperationErrorCode": {
+        "type": "string",
+        "enum": [
+          "unsupported_type",
+          "too_large",
+          "too_many_pages",
+          "unreadable",
+          "models_missing",
+          "no_text",
+          "embedding_failed",
+          "interrupted",
+          "internal_error"
+        ],
+        "title": "OperationErrorCode",
         "description": "Why an operation failed."
       },
       "OperationKind": {
@@ -1781,7 +1904,7 @@
             "type": "string",
             "format": "uuid",
             "title": "Chunk Id",
-            "description": "The chunk's id."
+            "description": "The id of the stored passage. It stays the same until the item is read again."
           },
           "item_id": {
             "type": "string",
@@ -1823,7 +1946,7 @@
               }
             ],
             "title": "Vector Rank",
-            "description": "The chunk's rank in the vector list, counted from 1. Absent when it was not in that list."
+            "description": "The chunk's rank in the vector list, counted from 1. `null` when it was not in that list."
           },
           "keyword_rank": {
             "anyOf": [
@@ -1835,7 +1958,7 @@
               }
             ],
             "title": "Keyword Rank",
-            "description": "The chunk's rank in the full-text list, counted from 1. Absent when it was not in that list."
+            "description": "The chunk's rank in the full-text list, counted from 1. `null` when it was not in that list."
           }
         },
         "type": "object",
@@ -1918,7 +2041,7 @@
               }
             ],
             "title": "Page Start",
-            "description": "The page the section starts on. Absent for a file type without pages."
+            "description": "The page the section starts on. `null` for a file type without pages."
           },
           "page_end": {
             "anyOf": [
@@ -1930,7 +2053,7 @@
               }
             ],
             "title": "Page End",
-            "description": "The page the section ends on. Absent for a file type without pages."
+            "description": "The page the section ends on. `null` for a file type without pages."
           }
         },
         "type": "object",
@@ -1982,7 +2105,7 @@
               }
             ],
             "title": "Page",
-            "description": "The page the table is on. Absent for a file type without pages."
+            "description": "The page the table is on. `null` for a file type without pages."
           }
         },
         "type": "object",

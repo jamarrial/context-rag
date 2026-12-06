@@ -37,14 +37,19 @@ def answering(part: ModelProfile, seen: list[str] | None = None):  # type: ignor
     return call
 
 
-def claim(name: str, quote: str) -> dict[str, str]:
-    return {"name": name, "value": "x", "value_type": "text", "quote": quote}
+def claim(name: str, quote: str, value: str | None = None) -> dict[str, str]:
+    return {
+        "name": name,
+        "value": value if value is not None else quote.split()[-1],
+        "value_type": "text",
+        "quote": quote,
+    }
 
 
 def test_a_pdf_gives_pages_sections_and_file_facts_without_a_model() -> None:
     document = parse(samples.pdf_bytes(), "pay-stub.pdf", **LIMITS)
 
-    profile = derive_profile(document, FACTS, text_chars_sent=10)
+    profile = derive_profile(document, FACTS, text_chars_total=250, text_chars_sent=10)
 
     assert profile.layer == "instance"
     assert profile.page_count == 2
@@ -53,7 +58,7 @@ def test_a_pdf_gives_pages_sections_and_file_facts_without_a_model() -> None:
         (section.heading, section.page_start, section.page_end)
         for section in profile.sections
     ] == [("Pay Statement", 1, 2), ("Year to Date", 2, 2)]
-    assert profile.text_chars_sent == 10
+    assert (profile.text_chars_total, profile.text_chars_sent) == (250, 10)
     assert profile.doc_kind is None
     assert profile.profiled_by is None
 
@@ -61,7 +66,7 @@ def test_a_pdf_gives_pages_sections_and_file_facts_without_a_model() -> None:
 def test_a_docx_gives_its_table_columns_and_no_pages() -> None:
     document = parse(samples.docx_bytes(), "letter.docx", **LIMITS)
 
-    profile = derive_profile(document, FACTS, text_chars_sent=0)
+    profile = derive_profile(document, FACTS, text_chars_total=0, text_chars_sent=0)
 
     assert profile.page_count == 0
     assert [(table.columns, table.rows, table.page) for table in profile.tables] == [
@@ -153,3 +158,46 @@ async def test_the_model_is_sent_no_more_than_the_text_budget() -> None:
     assert len(seen[0]) == 40
     assert result.profile.text_chars_sent == 40
     assert result.profile.text_chars_total > 40
+
+
+async def test_a_value_that_is_not_in_its_quote_drops_the_field() -> None:
+    document = parse(samples.pdf_bytes(), "pay-stub.pdf", **LIMITS)
+    quote = "Net pay for the period was 3,310.42 dollars."
+    part = model_part(
+        key_fields=[
+            claim("net pay", quote, value="3,310.42"),
+            claim("net pay, loosely", quote, value="3310.42 DOLLARS"),
+            claim("net pay, invented", quote, value="9,999.99"),
+            claim("net pay, reformatted", quote, value="USD 3,310.42"),
+        ]
+    )
+
+    result = await build_profile(document, FACTS, call=answering(part))
+
+    assert [field.name for field in result.profile.key_fields] == [
+        "net pay",
+        "net pay, loosely",
+    ]
+    assert result.profile.key_fields_dropped == 2
+
+
+async def test_words_found_at_too_many_places_drop_the_field() -> None:
+    document = parse(samples.pdf_bytes(), "pay-stub.pdf", **LIMITS)
+    part = model_part(key_fields=[claim("pay date", "Pay date: 3 October 2026")])
+
+    kept = await build_profile(document, FACTS, call=answering(part))
+    dropped = await build_profile(
+        document,
+        FACTS,
+        call=answering(part),
+        limits=IngestLimits(max_quote_places=1),
+    )
+
+    assert len(kept.profile.key_fields[0].places) == 2
+    assert dropped.profile.key_fields == []
+    assert dropped.profile.key_fields_dropped == 1
+
+
+def test_a_quote_shorter_than_four_characters_is_not_a_valid_answer() -> None:
+    with pytest.raises(ValueError, match="quote"):
+        model_part(key_fields=[claim("amount", "$5", value="5")])

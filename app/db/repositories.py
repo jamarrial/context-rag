@@ -101,14 +101,49 @@ async def get_item(
 
 
 async def item_by_hash(
-    session: AsyncSession, experience_id: UUID, content_hash: str
+    session: AsyncSession,
+    org_id: UUID,
+    experience_id: UUID,
+    content_hash: str,
+    *,
+    lock: bool = False,
 ) -> InstanceItem | None:
-    """Return the item of an experience that holds these exact bytes."""
+    """Return the item of an experience that holds these exact bytes.
+
+    Args:
+        session: The caller's session.
+        org_id: The organization.
+        experience_id: The experience.
+        content_hash: The SHA-256 hash of the bytes.
+        lock: True holds the row until the transaction ends, so two callers
+            cannot both act on the same item.
+    """
+    query = select(InstanceItem).where(
+        InstanceItem.org_id == org_id,
+        InstanceItem.experience_id == experience_id,
+        InstanceItem.content_hash == content_hash,
+    )
     result: InstanceItem | None = await session.scalar(
-        select(InstanceItem).where(
-            InstanceItem.experience_id == experience_id,
-            InstanceItem.content_hash == content_hash,
-        )
+        query.with_for_update() if lock else query
+    )
+    return result
+
+
+async def lock_content_hash(session: AsyncSession, content_hash: str) -> None:
+    """Make every other transaction that names these bytes wait for this one.
+
+    An upload and a delete of the same bytes then never overlap, so a file is
+    not removed while another item is being created for it.
+    """
+    await session.execute(
+        select(func.pg_advisory_xact_lock(func.hashtextextended(content_hash, 0)))
+    )
+
+
+async def item_for_update(session: AsyncSession, item_id: UUID) -> InstanceItem | None:
+    """Return an item and hold its row until the transaction ends."""
+    result: InstanceItem | None = await session.scalar(
+        select(InstanceItem).where(InstanceItem.id == item_id).with_for_update()
     )
     return result
 
@@ -148,11 +183,13 @@ async def items_with_hash(session: AsyncSession, content_hash: str) -> int:
     return count or 0
 
 
-async def latest_operation(session: AsyncSession, item_id: UUID) -> Operation | None:
+async def latest_operation(
+    session: AsyncSession, org_id: UUID, item_id: UUID
+) -> Operation | None:
     """Return the newest operation that works on an item."""
     result: Operation | None = await session.scalar(
         select(Operation)
-        .where(Operation.item_id == item_id)
+        .where(Operation.item_id == item_id, Operation.org_id == org_id)
         .order_by(Operation.created_at.desc(), Operation.id.desc())
         .limit(1)
     )
@@ -205,9 +242,13 @@ async def fail_unfinished_operations(
     return len(result.all())
 
 
-async def delete_chunks(session: AsyncSession, item_id: UUID) -> None:
+async def delete_chunks(session: AsyncSession, org_id: UUID, item_id: UUID) -> None:
     """Delete every chunk of an item."""
-    await session.execute(delete(InstanceChunk).where(InstanceChunk.item_id == item_id))
+    await session.execute(
+        delete(InstanceChunk).where(
+            InstanceChunk.item_id == item_id, InstanceChunk.org_id == org_id
+        )
+    )
 
 
 def _scope(org_id: UUID, experience_id: UUID) -> ColumnElement[bool]:

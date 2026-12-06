@@ -1,9 +1,12 @@
 from datetime import date
 from uuid import UUID, uuid4
 
+import anyio
 import pytest
+from sqlalchemy import text
 
 from app.db.blobs import blob_store, content_hash
+from app.db.engine import get_engine
 from app.domain.errors import (
     NotFoundError,
     RefusedError,
@@ -13,9 +16,9 @@ from app.domain.errors import (
 from app.domain.experience import ExperienceCreate
 from app.domain.limits import IngestLimits
 from app.domain.principal import FIXED_PRINCIPAL
-from app.services import experiences, items
+from app.services import experiences, items, operations
 from app.services.ingest import PARSE_SUFFIX, run_ingest
-from tests.fakes import FakeEmbedder, FakeProfiler, count
+from tests.fakes import FakeEmbedder, FakeProfiler, count, second_organization
 from tests.fixtures import samples
 
 pytestmark = pytest.mark.anyio
@@ -241,3 +244,159 @@ async def test_a_shared_file_is_deleted_with_the_last_item_that_holds_it(
     assert await count("operation") == 0
     with pytest.raises(NotFoundError):
         await items.delete_item(FIXED_PRINCIPAL, two, second.item.id)
+
+
+async def test_a_retry_takes_the_name_and_the_date_of_the_new_upload(
+    db: None, fakes: None
+) -> None:
+    experience_id = await new_experience()
+    wrong, _ = await items.upload_item(
+        FIXED_PRINCIPAL, experience_id, filename="lease.pdf", data=LEASE
+    )
+    await run_ingest(wrong.operation.id)
+    failed = await operations.get_operation(FIXED_PRINCIPAL, wrong.operation.id)
+
+    right, started = await items.upload_item(
+        FIXED_PRINCIPAL,
+        experience_id,
+        filename="lease.md",
+        data=LEASE,
+        item_date=date(2026, 1, 1),
+    )
+    await run_ingest(right.operation.id)
+
+    detail = await items.get_item(FIXED_PRINCIPAL, experience_id, wrong.item.id)
+    assert failed.error is not None
+    assert failed.error.code == "unreadable"
+    assert started is True
+    assert right.item.id == wrong.item.id
+    assert (detail.title, detail.media_type) == ("lease.md", "text/markdown")
+    assert detail.item_date == date(2026, 1, 1)
+    assert detail.status == "ready"
+
+
+async def test_a_very_long_name_keeps_its_extension(db: None, fakes: None) -> None:
+    experience_id = await new_experience()
+
+    upload, _ = await items.upload_item(
+        FIXED_PRINCIPAL, experience_id, filename=f"{'n' * 600}.md", data=LEASE
+    )
+    await run_ingest(upload.operation.id)
+
+    detail = await items.get_item(FIXED_PRINCIPAL, experience_id, upload.item.id)
+    assert len(detail.title) == 500
+    assert detail.title.endswith(".md")
+    assert detail.status == "ready"
+
+
+async def test_the_new_operation_is_handed_to_the_scheduler(
+    db: None, fakes: None
+) -> None:
+    experience_id = await new_experience()
+    scheduled: list[UUID] = []
+
+    first, _ = await items.upload_item(
+        FIXED_PRINCIPAL,
+        experience_id,
+        filename="lease.md",
+        data=LEASE,
+        schedule=scheduled.append,
+    )
+    await items.upload_item(
+        FIXED_PRINCIPAL,
+        experience_id,
+        filename="lease.md",
+        data=LEASE,
+        schedule=scheduled.append,
+    )
+
+    assert scheduled == [first.operation.id]
+
+
+async def test_two_retries_at_once_start_one_operation(db: None, fakes: None) -> None:
+    experience_id = await new_experience()
+    first, _ = await items.upload_item(
+        FIXED_PRINCIPAL, experience_id, filename="stub.pdf", data=b"%PDF-1.4 no"
+    )
+    await run_ingest(first.operation.id)
+    started: list[bool] = []
+
+    async def retry() -> None:
+        _, new = await items.upload_item(
+            FIXED_PRINCIPAL, experience_id, filename="stub.pdf", data=b"%PDF-1.4 no"
+        )
+        started.append(new)
+
+    async with anyio.create_task_group() as group:
+        group.start_soon(retry)
+        group.start_soon(retry)
+
+    assert sorted(started) == [False, True]
+    assert await count("operation", item_id=first.item.id) == 2
+
+
+async def test_an_operation_stuck_unfinished_can_be_started_again(
+    db: None, fakes: None
+) -> None:
+    experience_id = await new_experience()
+    stuck, _ = await items.upload_item(
+        FIXED_PRINCIPAL, experience_id, filename="lease.md", data=LEASE
+    )
+    await anyio.sleep(0.05)
+
+    again, started = await items.upload_item(
+        FIXED_PRINCIPAL,
+        experience_id,
+        filename="lease.md",
+        data=LEASE,
+        limits=IngestLimits(operation_stale_s=0.01),
+    )
+    await run_ingest(again.operation.id)
+
+    old = await operations.get_operation(FIXED_PRINCIPAL, stuck.operation.id)
+    new = await operations.get_operation(FIXED_PRINCIPAL, again.operation.id)
+    assert started is True
+    assert again.operation.id != stuck.operation.id
+    assert old.error is not None
+    assert (old.status, old.error.code) == ("failed", "interrupted")
+    assert new.status == "succeeded"
+
+
+async def test_another_organization_cannot_touch_an_item_or_its_operation(
+    db: None, fakes: None
+) -> None:
+    experience_id = await new_experience()
+    upload, _ = await items.upload_item(
+        FIXED_PRINCIPAL, experience_id, filename="lease.md", data=LEASE
+    )
+    other = await second_organization()
+
+    with pytest.raises(NotFoundError):
+        await items.get_item(other, experience_id, upload.item.id)
+    with pytest.raises(NotFoundError):
+        await items.list_items(other, experience_id, page_size=5, page_token=None)
+    with pytest.raises(NotFoundError):
+        await items.delete_item(other, experience_id, upload.item.id)
+    with pytest.raises(NotFoundError):
+        await items.upload_item(other, experience_id, filename="x.md", data=b"# x")
+    with pytest.raises(NotFoundError):
+        await operations.get_operation(other, upload.operation.id)
+    assert await count("instance_item", id=upload.item.id) == 1
+
+
+async def test_a_profile_in_an_older_shape_is_left_out(db: None, fakes: None) -> None:
+    experience_id = await new_experience()
+    upload, _ = await items.upload_item(
+        FIXED_PRINCIPAL, experience_id, filename="lease.md", data=LEASE
+    )
+    await run_ingest(upload.operation.id)
+    async with get_engine().begin() as connection:
+        await connection.execute(
+            text("UPDATE instance_item SET profile_schema_version = 0 WHERE id = :id"),
+            {"id": upload.item.id},
+        )
+
+    detail = await items.get_item(FIXED_PRINCIPAL, experience_id, upload.item.id)
+
+    assert detail.status == "ready"
+    assert detail.profile is None

@@ -31,7 +31,11 @@ router = APIRouter(prefix="/v1/orgs/{org}/experiences/{exp}/items", tags=["items
         },
         **problems(
             s404=NO_EXPERIENCE,
-            s413="The file is over the size limit. Code `too_large`.",
+            s413="The file is over 20 MB. Code `too_large`.",
+            s422=(
+                "The file is empty, with the code `empty_file`, or the request "
+                "is not valid, with the code `invalid_request`."
+            ),
             s415=(
                 "The file is not a PDF, DOCX, Markdown or text file. Code "
                 "`unsupported_type`."
@@ -60,26 +64,29 @@ async def upload_item(
 ) -> Upload:
     """Upload one file to an experience as an item.
 
+    The file may be at most 20 MB, and a PDF at most 100 pages. An empty file
+    answers 422 with the code `empty_file`.
+
     The answer comes back at once, and the file is read afterwards. Follow the
     returned operation until its status is `succeeded` or `failed`. An item
     can be searched once it is `ready`.
 
     Uploading the same bytes to the same experience again returns the item
     that already holds them, with status 200, and starts nothing. If that
-    item's last operation failed, a new operation starts for it.
+    item's last operation failed, a new operation starts for it, and the item
+    takes the name and the date of the new upload.
     """
     # One byte past the limit is enough to know the file is too large.
     data = await file.read(INGEST_LIMITS.max_upload_bytes + 1)
-    upload, start = await items.upload_item(
+    upload, started = await items.upload_item(
         principal,
         exp,
         filename=file.filename or "",
         data=data,
         item_date=item_date,
+        schedule=lambda operation_id: background.add_task(run_ingest, operation_id),
     )
-    if start:
-        background.add_task(run_ingest, upload.operation.id)
-    else:
+    if not started:
         response.status_code = status.HTTP_200_OK
     return upload
 

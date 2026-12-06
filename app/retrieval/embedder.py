@@ -49,18 +49,19 @@ class SentenceTransformerEmbedder:
         return self._model_name
 
     def _loaded(self) -> SentenceTransformer:
-        with self._lock:
-            if self._model is None:
-                self._model = SentenceTransformer(self._model_name)
-            return self._model
+        if self._model is None:
+            self._model = SentenceTransformer(self._model_name)
+        return self._model
 
     def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
         """Return one unit-length vector for each text, in the order given."""
         if not texts:
             return []
-        vectors = self._loaded().encode_document(
-            list(texts), normalize_embeddings=True, show_progress_bar=False
-        )
+        # One thread uses the model at a time, loading it included.
+        with self._lock:
+            vectors = self._loaded().encode_document(
+                list(texts), normalize_embeddings=True, show_progress_bar=False
+            )
         return [[float(value) for value in row] for row in np.asarray(vectors)]
 
     def embed_query(self, text: str) -> list[float]:
@@ -69,9 +70,10 @@ class SentenceTransformerEmbedder:
         The model's own query instruction is applied, so a query and the
         documents that answer it land close together.
         """
-        vectors = self._loaded().encode_query(
-            [text], normalize_embeddings=True, show_progress_bar=False
-        )
+        with self._lock:
+            vectors = self._loaded().encode_query(
+                [text], normalize_embeddings=True, show_progress_bar=False
+            )
         return [float(value) for value in np.asarray(vectors)[0]]
 
 

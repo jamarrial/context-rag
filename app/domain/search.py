@@ -25,7 +25,7 @@ class SearchHit(ApiModel):
     """One chunk a search found."""
 
     chunk_id: UUID
-    """The chunk's id."""
+    """The id of the stored passage. It stays the same until the item is read again."""
 
     item_id: UUID
     """The item the chunk comes from."""
@@ -46,10 +46,10 @@ class SearchHit(ApiModel):
     """The chunk's reciprocal-rank-fusion score over the two candidate lists."""
 
     vector_rank: int | None
-    """The chunk's rank in the vector list, counted from 1. Absent when it was not in that list."""
+    """The chunk's rank in the vector list, counted from 1. `null` when it was not in that list."""
 
     keyword_rank: int | None
-    """The chunk's rank in the full-text list, counted from 1. Absent when it was not in that list."""
+    """The chunk's rank in the full-text list, counted from 1. `null` when it was not in that list."""
 
 
 class SearchResult(ApiModel):

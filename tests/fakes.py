@@ -3,7 +3,7 @@
 import hashlib
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from uuid import UUID, uuid4
 
@@ -64,9 +64,13 @@ class FakeProfiler:
 
     fail_with: str | None = None
     texts: list[str] = field(default_factory=list)
+    before_answer: Callable[[], Awaitable[None]] | None = None
+    """Runs while the model is "thinking", to change the database under an ingest."""
 
     async def __call__(self, document_text: str) -> ModelAnswer[ModelProfile]:
         self.texts.append(document_text)
+        if self.before_answer is not None:
+            await self.before_answer()
         if self.fail_with:
             raise ModelCallError(self.fail_with, "the fake profiler was told to fail")
         return ModelAnswer(

@@ -56,13 +56,13 @@ class KeyFieldClaim(BaseModel):
     """A short name for the fact, such as `pay date` or `net pay`."""
 
     value: str = Field(min_length=1, max_length=500)
-    """The value as the document writes it."""
+    """The value, copied exactly as it appears inside `quote`."""
 
     value_type: ValueType
     """What kind of value it is."""
 
-    quote: str = Field(min_length=1, max_length=1000)
-    """The exact words copied from the document that state the value."""
+    quote: str = Field(min_length=4, max_length=1000)
+    """The exact words copied from the document that state the value. The value is part of them."""
 
 
 class ModelProfile(BaseModel):
@@ -102,10 +102,10 @@ class Section(ApiModel):
     """The heading's address inside the stored parse."""
 
     page_start: int | None = None
-    """The page the section starts on. Absent for a file type without pages."""
+    """The page the section starts on. `null` for a file type without pages."""
 
     page_end: int | None = None
-    """The page the section ends on. Absent for a file type without pages."""
+    """The page the section ends on. `null` for a file type without pages."""
 
 
 class TableSummary(ApiModel):
@@ -121,7 +121,7 @@ class TableSummary(ApiModel):
     """How many rows the table has, the first row included."""
 
     page: int | None = None
-    """The page the table is on. Absent for a file type without pages."""
+    """The page the table is on. `null` for a file type without pages."""
 
 
 class KeyField(ApiModel):
@@ -186,28 +186,28 @@ class DocumentProfile(ApiModel):
     """How many of those characters were sent to the profiling model."""
 
     doc_kind: DocKind | None = None
-    """What kind of document a model took it for. Absent when profiling failed."""
+    """What kind of document a model took it for. `null` when profiling failed."""
 
     language: str | None = None
-    """The main language a model found. Absent when profiling failed."""
+    """The main language a model found. `null` when profiling failed."""
 
     key_fields: list[KeyField] = Field(default_factory=list)
-    """The facts a model named whose words code found in the parse."""
+    """The facts a model named whose words code found in the parse, with the value inside those words."""
 
     key_fields_dropped: int = 0
-    """How many facts a model named whose words are not in the parse."""
+    """How many facts a model named that code could not confirm: the words are not in the parse, the value is not in the words, or the words occur at too many places to identify one."""
 
     sensitivity: list[Sensitivity] = Field(default_factory=list)
     """The kinds of sensitive content a model found."""
 
     summary: str | None = None
-    """A model's two-sentence summary. Absent when profiling failed."""
+    """A model's two-sentence summary. `null` when profiling failed."""
 
     unreadable: list[str] = Field(default_factory=list)
     """A model's notes on anything it could not read."""
 
     profiled_by: str | None = None
-    """The model that answered. Absent when profiling failed."""
+    """The model that answered. `null` when profiling failed."""
 
-    profile_error: str | None = None
-    """Why profiling failed: `invalid_output` or `provider_error`. Absent when it worked."""
+    profile_error: Literal["invalid_output", "provider_error"] | None = None
+    """Why profiling failed: the model gave no valid answer, or no provider could be reached. `null` when it worked."""

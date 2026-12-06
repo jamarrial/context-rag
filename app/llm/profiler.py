@@ -28,8 +28,11 @@ Fill in the fields you are given.
 - title: only if the document has a clear title in its own words.
 - key_fields: the dates, amounts, names and identifiers a reviewer would \
 check. For each one, copy into quote the exact words from the document that \
-state the value, character for character. Do not paraphrase, do not join \
-words from separate lines, and leave out a fact you cannot quote.
+state the value, character for character, and copy into value the part of \
+those words that is the value itself. The value must appear inside the quote \
+exactly as you give it. Do not paraphrase, do not reformat a date or an \
+amount, do not join words from separate lines or table cells, and leave out \
+a fact you cannot quote.
 - sensitivity: the kinds of sensitive content present.
 - summary: two sentences on what the document is and what it states.
 - unreadable: a note for anything garbled or cut off. Leave it empty otherwise.

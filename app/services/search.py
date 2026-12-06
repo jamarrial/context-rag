@@ -47,9 +47,9 @@ async def search_experience(
     async with session_factory()() as session:
         if await repositories.get_experience(session, org_id, experience_id) is None:
             raise NotFoundError("experience")
-        query_vector = await to_thread.run_sync(
-            runtime.embedder.embed_query, request.query
-        )
+    # No session is open while the model runs: its first call loads the model.
+    query_vector = await to_thread.run_sync(runtime.embedder.embed_query, request.query)
+    async with session_factory()() as session:
         by_vector = await repositories.vector_candidates(
             session, org_id, experience_id, query_vector, limit=limits.candidate_depth
         )

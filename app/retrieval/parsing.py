@@ -132,7 +132,7 @@ def parse(
     except LocalEntryNotFoundError as error:
         raise ParseError(
             "models_missing",
-            "Docling's models are not downloaded. Run `uv run poe models`.",
+            "The models that read a PDF are not available on the server.",
         ) from error
     except ConversionError as error:
         # Docling reports its page limit only in the message of this error.
@@ -178,7 +178,11 @@ def item_position(item: object) -> ItemPosition:
             top=float(first.bbox.t),
             right=float(first.bbox.r),
             bottom=float(first.bbox.b),
-            origin=str(first.bbox.coord_origin.value),
+            origin=(
+                "TOPLEFT"
+                if str(first.bbox.coord_origin.value) == "TOPLEFT"
+                else "BOTTOMLEFT"
+            ),
         )
     label = getattr(item, "label", "")
     return ItemPosition(

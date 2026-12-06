@@ -25,8 +25,8 @@ class Box(ApiModel):
     bottom: float
     """Vertical position of the bottom edge."""
 
-    origin: str
-    """Where vertical positions are measured from: `BOTTOMLEFT` or `TOPLEFT`."""
+    origin: Literal["BOTTOMLEFT", "TOPLEFT"]
+    """The corner of the page that vertical positions are measured from."""
 
 
 class ItemPosition(ApiModel):
@@ -39,10 +39,10 @@ class ItemPosition(ApiModel):
     """What the parser took the element for, such as `text` or `table`."""
 
     page: int | None = Field(default=None, ge=1)
-    """The page the element is on, counted from 1. Absent for a file type without pages."""
+    """The page the element is on, counted from 1. `null` for a file type without pages."""
 
     box: Box | None = None
-    """The element's rectangle on its page. Absent for a file type without pages."""
+    """The element's rectangle on its page. `null` for a file type without pages."""
 
 
 class ChunkLocator(ApiModel):

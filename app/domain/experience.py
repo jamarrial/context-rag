@@ -20,13 +20,13 @@ class Experience(ApiModel):
     """One instance and where it is in its life."""
 
     id: UUID
-    """The experience's id."""
+    """The id every other route takes in its path to name this experience."""
 
     experience_type: str
     """The kind of instance. It decides which rules apply."""
 
     status: ExperienceStatus
-    """`active`, or `deleted` once it has been deleted."""
+    """Always `active` in a response. A deleted experience is not returned by any route."""
 
     created_at: datetime
     """When the experience was created."""
@@ -39,4 +39,4 @@ class ExperiencePage(ApiModel):
     """The experiences on this page."""
 
     next_page_token: str | None = None
-    """Pass this as `page_token` to get the next page. Absent on the last page."""
+    """Pass this as `page_token` to get the next page. `null` on the last page."""

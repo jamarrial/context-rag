@@ -5,8 +5,10 @@ adds the rest, and each fact it names keeps only the places code finds.
 """
 
 from collections.abc import Awaitable, Callable
+from functools import partial
 from typing import Any
 
+from anyio import to_thread
 from docling_core.types.doc.document import DoclingDocument
 from pydantic import BaseModel, ConfigDict
 
@@ -20,7 +22,7 @@ from app.domain.profile import (
 )
 from app.llm.gateway import ModelAnswer, ModelCallError
 from app.llm.profiler import profile_text
-from app.retrieval.locating import locate_quote
+from app.retrieval.locating import contains, locate_quote
 from app.retrieval.parsing import item_position, page_count, title_of
 
 HEADING_LABELS = frozenset({"title", "section_header"})
@@ -96,14 +98,19 @@ def tables_of(document: DoclingDocument) -> list[TableSummary]:
 
 
 def derive_profile(
-    document: DoclingDocument, facts: UploadFacts, *, text_chars_sent: int
+    document: DoclingDocument,
+    facts: UploadFacts,
+    *,
+    text_chars_total: int,
+    text_chars_sent: int,
 ) -> DocumentProfile:
     """Build the part of a profile that needs no model.
 
     Args:
         document: The parsed document.
         facts: What the upload itself gives.
-        text_chars_sent: How many characters of text go to the model.
+        text_chars_total: How many characters of text the document has.
+        text_chars_sent: How many of them go to the model.
     """
     title = title_of(document)
     return DocumentProfile(
@@ -115,7 +122,7 @@ def derive_profile(
         title_source="parse" if title else "none",
         sections=sections_of(document),
         tables=tables_of(document),
-        text_chars_total=len(document.export_to_markdown()),
+        text_chars_total=text_chars_total,
         text_chars_sent=text_chars_sent,
     )
 
@@ -124,20 +131,29 @@ def add_model_part(
     profile: DocumentProfile,
     answer: ModelAnswer[ModelProfile],
     document: DoclingDocument,
+    *,
+    max_places: int = INGEST_LIMITS.max_quote_places,
 ) -> DocumentProfile:
-    """Add a model's answer to a profile, keeping only what code can place.
+    """Add a model's answer to a profile, keeping only what code can confirm.
 
     Each key field's words are looked up in the parse. Words found once give
     the field its place. Words found more than once keep every place and mark
-    the field ambiguous. Words not found drop the field. The model's title is
-    used only when the parse has none.
+    the field ambiguous. A field is dropped when its words are not found, when
+    its value is not part of its words, or when its words occur at more than
+    ``max_places`` places. The model's title is used only when the parse has
+    none.
     """
     model_part = answer.output
     key_fields: list[KeyField] = []
     dropped = 0
     for claim in model_part.key_fields:
+        # The value is stored as what the document states, so it must be in
+        # the words code found in the document.
+        if not contains(claim.quote, claim.value):
+            dropped += 1
+            continue
         places = locate_quote(document, claim.quote)
-        if not places:
+        if not places or len(places) > max_places:
             dropped += 1
             continue
         key_fields.append(
@@ -197,8 +213,18 @@ async def build_profile(
         The profile, the model's raw answer when there is one, and whether a
         person should look at the item.
     """
-    text = document.export_to_markdown()[: limits.profile_max_chars]
-    profile = derive_profile(document, facts, text_chars_sent=len(text))
+    # Reading the parse is work for a thread: it can take a while on a long file.
+    full_text = await to_thread.run_sync(document.export_to_markdown)
+    text = full_text[: limits.profile_max_chars]
+    profile = await to_thread.run_sync(
+        partial(
+            derive_profile,
+            document,
+            facts,
+            text_chars_total=len(full_text),
+            text_chars_sent=len(text),
+        )
+    )
     try:
         answer = await (call(text) if call else _default_call(text, limits))
     except ModelCallError as error:
@@ -207,8 +233,17 @@ async def build_profile(
             raw=None,
             needs_review=True,
         )
+    completed = await to_thread.run_sync(
+        partial(
+            add_model_part,
+            profile,
+            answer,
+            document,
+            max_places=limits.max_quote_places,
+        )
+    )
     return ProfileResult(
-        profile=add_model_part(profile, answer, document),
+        profile=completed,
         raw=answer.output.model_dump(mode="json"),
         needs_review=False,
     )
