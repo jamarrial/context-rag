@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
@@ -107,3 +108,14 @@ def fakes(profiler: FakeProfiler, embedder: FakeEmbedder) -> Iterator[None]:
     service_runtime.set_runtime(fake_runtime(embedder=embedder, profiler=profiler))
     yield
     service_runtime.set_runtime(None)
+
+
+@pytest.fixture
+async def client(db: None, fakes: None) -> AsyncIterator[AsyncClient]:
+    """Call the application in-process, on the test database and fake models."""
+    from main import app
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as http:
+        yield http
