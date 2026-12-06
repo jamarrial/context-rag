@@ -5,7 +5,9 @@ file is imported, before any test can import the application. No test can
 reach the development database through it.
 """
 
+import tempfile
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 import pytest
 from alembic import command
@@ -14,6 +16,7 @@ from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
 
+from app.db import blobs
 from app.db import engine as db_engine
 from app.domain.principal import FIXED_ORG_ID, FIXED_USER_ID
 from ops._shared import MAINTENANCE_DATABASE, ROOT, connect, parse_database_url
@@ -39,6 +42,8 @@ def _test_url() -> str | None:
 TEST_URL = _test_url()
 # One connection per session: each test runs in its own event loop.
 db_engine.configure(TEST_URL or UNREACHABLE_URL, pooled=False)
+# Uploaded files go to a folder of this test run, never to the project's own.
+blobs.configure(Path(tempfile.mkdtemp(prefix="rag-test-blobs-")))
 
 
 @pytest.fixture

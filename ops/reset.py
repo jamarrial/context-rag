@@ -1,7 +1,7 @@
 """Remove setup state, one level at a time.
 
 ``uv run poe reset``           the database container
-``uv run poe reset --data``    also the data volume and ``mlartifacts/``
+``uv run poe reset --data``    also the data volume, ``mlartifacts/`` and ``var/``
 ``uv run poe reset --all``     also ``.venv`` and tool caches
 
 Two flags add to any level: ``--env`` deletes ``.env`` and always the data
@@ -34,7 +34,9 @@ from ops._shared import (
 
 ENV_FILE = ".env"
 VENV = ".venv"
-DATA_PATHS = ("mlartifacts",)
+# `var` holds uploaded files. It is the default of BLOB_DIR in .env.example.
+UPLOADS = "var"
+DATA_PATHS = ("mlartifacts", UPLOADS)
 CACHE_PATHS = (".pytest_cache", ".ruff_cache", ".mypy_cache", "__pycache__")
 # Bytecode folders are removed from these folders only, matched by exact name.
 SOURCE_FOLDERS = ("app", "ops", "scripts", "tests", "evals", "migrations", "ui")
@@ -141,9 +143,13 @@ def describe(plan: ResetPlan) -> list[str]:
     lines = ["the database container"]
     if plan.volume:
         lines.append("the data volume: all application data and all MLflow traces")
-    lines.extend(f"{path}/" if path != ENV_FILE else path for path in plan.paths)
-    if ENV_FILE in plan.paths:
-        lines[-1] = ".env: you will paste your API keys again"
+    for path in plan.paths:
+        if path == ENV_FILE:
+            lines.append(".env: you will paste your API keys again")
+        elif path == UPLOADS:
+            lines.append(f"{UPLOADS}/: every uploaded file")
+        else:
+            lines.append(f"{path}/")
     if plan.bytecode:
         lines.append("__pycache__ folders in the source folders")
     if plan.venv:
@@ -268,6 +274,11 @@ def execute(
     for relative in plan.paths:
         state = "removed " if remove_path(root, relative) else "absent  "
         report(f"{state} {relative}")
+    if UPLOADS in plan.paths:
+        report(
+            f"note     uploaded files are removed from {UPLOADS}/ only. A BLOB_DIR "
+            "set to another folder is left as it is"
+        )
     if plan.bytecode:
         report(f"removed  {remove_bytecode(root)} __pycache__ folders")
     if plan.model_repos:
@@ -288,7 +299,9 @@ def parse_options(argv: Sequence[str] | None = None) -> ResetOptions:
         description="Remove setup state. With no flag, only the database container.",
     )
     parser.add_argument(
-        "--data", action="store_true", help="also the data volume and mlartifacts/"
+        "--data",
+        action="store_true",
+        help="also the data volume, mlartifacts/ and var/",
     )
     parser.add_argument(
         "--all",

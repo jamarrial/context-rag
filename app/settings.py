@@ -8,7 +8,8 @@ from dotenv import load_dotenv
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+ROOT = Path(__file__).resolve().parent.parent
+ENV_FILE = ROOT / ".env"
 
 # Export .env into the process environment as well. Settings below reads the
 # file into typed fields, but SDKs such as Pydantic AI read their API keys
@@ -29,6 +30,15 @@ class Settings(BaseSettings):
     mlflow_backend_store_uri: str | None = None
     ollama_base_url: str = "http://localhost:11434/v1"
     anthropic_api_key: SecretStr
+    blob_dir: Path = Path("var/blobs")
+
+    @property
+    def blob_root(self) -> Path:
+        """The folder uploaded files are kept in, as an absolute path.
+
+        A relative ``blob_dir`` starts at the project folder.
+        """
+        return self.blob_dir if self.blob_dir.is_absolute() else ROOT / self.blob_dir
 
 
 @lru_cache

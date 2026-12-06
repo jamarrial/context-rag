@@ -25,6 +25,7 @@ def test_plan_follows_the_level_rules(
     removes_data = data or everything or env
     assert plan.volume is removes_data
     assert ("mlartifacts" in plan.paths) is removes_data
+    assert ("var" in plan.paths) is removes_data
     assert (".env" in plan.paths) is env
     assert plan.venv is everything
     assert plan.bytecode is everything
@@ -66,6 +67,7 @@ def populate(root: Path) -> list[Path]:
     for relative in (
         ".env",
         "mlartifacts/1/trace.json",
+        "var/blobs/ab/abcdef",
         ".venv/bin/python",
         ".pytest_cache/v/x",
         ".ruff_cache/x",
@@ -85,6 +87,7 @@ def populate(root: Path) -> list[Path]:
         root / ".idea/workspace.xml",
         root / ".claude/settings.local.json",
         root / "test_main.http",
+        root / "uploads-elsewhere/ab/abcdef",
         root / "notes/__pycache__/outside_source_folders.pyc",
     ]
     for path in keep:
@@ -103,6 +106,7 @@ def test_full_reset_removes_setup_state_and_nothing_else(tmp_path: Path) -> None
     for gone in (
         ".env",
         "mlartifacts",
+        "var",
         ".venv",
         ".pytest_cache",
         ".ruff_cache",
@@ -126,11 +130,27 @@ def test_data_level_keeps_env_venv_and_models(tmp_path: Path) -> None:
     reset.execute(plan, tmp_path, down=recorder.down, purge=recorder.purge)
 
     assert not (tmp_path / "mlartifacts").exists()
+    assert not (tmp_path / "var").exists()
     assert (tmp_path / ".env").exists()
     assert (tmp_path / ".venv/bin/python").exists()
     assert (tmp_path / "app/__pycache__").exists()
     assert recorder.down_calls == [True]
     assert recorder.purged == []
+
+
+def test_data_level_removes_uploads_from_var_only(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    populate(tmp_path)
+    recorder = Recorder()
+    plan = plan_reset(ResetOptions(data=True), MODELS)
+
+    reset.execute(plan, tmp_path, down=recorder.down, purge=recorder.purge)
+
+    assert "var/: every uploaded file" in reset.describe(plan)
+    assert not (tmp_path / "var").exists()
+    assert (tmp_path / "uploads-elsewhere/ab/abcdef").exists()
+    assert "BLOB_DIR" in capsys.readouterr().out
 
 
 def test_reset_twice_is_not_an_error(tmp_path: Path) -> None:

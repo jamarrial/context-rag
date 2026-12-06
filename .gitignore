@@ -8,6 +8,7 @@
 mlflow.db
 mlruns/
 mlartifacts/
+var/
 __pycache__/
 .idea/*
 .idea
