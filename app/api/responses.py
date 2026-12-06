@@ -2,6 +2,8 @@
 
 from typing import Any
 
+from pydantic import BaseModel
+
 from app.domain.problem import Problem
 
 type Responses = dict[int | str, dict[str, Any]]
@@ -34,6 +36,20 @@ def problems(**described: str) -> Responses:
             "description": description,
         }
     return responses
+
+
+def success(status: int, model: type[BaseModel], description: str) -> Responses:
+    """Declare one more success response, beside the one the route returns by default.
+
+    Args:
+        status: The HTTP status of the response.
+        model: The model of its body.
+        description: What the status means on this route.
+
+    Returns:
+        A mapping to join with ``problems`` for a route's ``responses`` argument.
+    """
+    return {status: {"model": model, "description": description}}
 
 
 NO_ORG = "No such organization."

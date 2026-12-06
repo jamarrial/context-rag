@@ -5,6 +5,8 @@ file is imported, before any test can import the application. No test can
 reach the development database through it.
 """
 
+import atexit
+import shutil
 import tempfile
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
@@ -46,7 +48,10 @@ TEST_URL = _test_url()
 # One connection per session: each test runs in its own event loop.
 db_engine.configure(TEST_URL or UNREACHABLE_URL, pooled=False)
 # Uploaded files go to a folder of this test run, never to the project's own.
-blobs.configure(Path(tempfile.mkdtemp(prefix="rag-test-blobs-")))
+TEST_BLOBS = Path(tempfile.mkdtemp(prefix="rag-test-blobs-"))
+blobs.configure(TEST_BLOBS)
+# The folder is removed when the test run ends.
+atexit.register(shutil.rmtree, TEST_BLOBS, ignore_errors=True)
 
 
 @pytest.fixture

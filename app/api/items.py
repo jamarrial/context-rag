@@ -7,7 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, File, Form, Response, UploadFile
 
 from app.api.deps import CallerInOrg, ExperienceId, ItemId
 from app.api.paging import PageSize, PageToken
-from app.api.responses import NO_EXPERIENCE, NO_ITEM, problems
+from app.api.responses import NO_EXPERIENCE, NO_ITEM, problems, success
 from app.domain.item import ItemDetail, ItemPage, Upload
 from app.domain.limits import INGEST_LIMITS
 from app.services import items
@@ -21,27 +21,24 @@ router = APIRouter(prefix="/v1/orgs/{org}/experiences/{exp}/items", tags=["items
     summary="Upload a document",
     status_code=status.HTTP_202_ACCEPTED,
     response_description="The item and the operation that reads the file",
-    responses={
-        200: {
-            "model": Upload,
-            "description": (
-                "The experience already holds these exact bytes. The item and "
-                "its operation are returned, and nothing new starts."
-            ),
-        },
-        **problems(
-            s404=NO_EXPERIENCE,
-            s413="The file is over 20 MB. Code `too_large`.",
-            s422=(
-                "The file is empty, with the code `empty_file`, or the request "
-                "is not valid, with the code `invalid_request`."
-            ),
-            s415=(
-                "The file is not a PDF, DOCX, Markdown or text file. Code "
-                "`unsupported_type`."
-            ),
+    responses=success(
+        200,
+        Upload,
+        "The experience already holds these exact bytes. The item and its "
+        "operation are returned, and nothing new starts.",
+    )
+    | problems(
+        s404=NO_EXPERIENCE,
+        s413="The file is over 20 MB. Code `too_large`.",
+        s422=(
+            "The file is empty, with the code `empty_file`, or the request "
+            "is not valid, with the code `invalid_request`."
         ),
-    },
+        s415=(
+            "The file is not a PDF, DOCX, Markdown or text file. Code "
+            "`unsupported_type`."
+        ),
+    ),
 )
 async def upload_item(
     principal: CallerInOrg,
