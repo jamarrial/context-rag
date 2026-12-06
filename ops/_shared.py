@@ -22,6 +22,9 @@ if TYPE_CHECKING:
 
 ROOT = Path(__file__).resolve().parent.parent
 MAINTENANCE_DATABASE = "postgres"
+# The Hugging Face repositories Docling loads to read a PDF: page layout, tables.
+DOCLING_LAYOUT_REPO = "docling-project/docling-layout-heron"
+DOCLING_TABLE_REPO = "docling-project/docling-models"
 INTERRUPTED = 130
 
 

@@ -5,8 +5,8 @@
 ``uv run poe reset --all``     also ``.venv`` and tool caches
 
 Two flags add to any level: ``--env`` deletes ``.env`` and always the data
-volume with it, and ``--models`` deletes the retrieval models from the shared
-Hugging Face cache. Removing something that is already gone is not an error.
+volume with it, and ``--models`` deletes the retrieval models and Docling's
+two PDF models from the shared Hugging Face cache. Removing something that is already gone is not an error.
 
 Only the paths listed in this module are ever deleted.
 """
@@ -23,6 +23,8 @@ from huggingface_hub.errors import CacheNotFound
 from pydantic import BaseModel, ConfigDict
 
 from ops._shared import (
+    DOCLING_LAYOUT_REPO,
+    DOCLING_TABLE_REPO,
     INTERRUPTED,
     ROOT,
     SetupError,
@@ -313,7 +315,9 @@ def parse_options(argv: Sequence[str] | None = None) -> ResetOptions:
         "--env", action="store_true", help="also .env, and always the data volume"
     )
     parser.add_argument(
-        "--models", action="store_true", help="also the cached retrieval models"
+        "--models",
+        action="store_true",
+        help="also the cached retrieval models and PDF models",
     )
     parser.add_argument("--yes", action="store_true", help="do not ask before deleting")
     return ResetOptions(**vars(parser.parse_args(argv)))
@@ -324,7 +328,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     options = parse_options(argv)
     try:
         retrieval = load_retrieval_models()
-        plan = plan_reset(options, [retrieval.embedder, retrieval.reranker])
+        plan = plan_reset(
+            options,
+            [
+                retrieval.embedder,
+                retrieval.reranker,
+                DOCLING_LAYOUT_REPO,
+                DOCLING_TABLE_REPO,
+            ],
+        )
         if not confirmed(plan, options):
             stop("Nothing was deleted.")
             return 1

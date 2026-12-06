@@ -21,7 +21,7 @@ Run each as `uv run poe <task>`. Generated from the task table in `pyproject.tom
 | `up` | Start PostgreSQL, wait for it, and create the MLflow database |
 | `down` | Stop and remove the PostgreSQL container. Data stays in its volume |
 | `migrate` | Apply database migrations |
-| `models` | Download the retrieval models named in app/llm/models.toml |
+| `models` | Download the retrieval models and the models that read a PDF |
 | `kit` | Install the agent-kit plugin for Claude Code |
 | `mlflow` | Start the MLflow server on 127.0.0.1:5000 |
 | `api` | Start the API with reload on 127.0.0.1:8000 |

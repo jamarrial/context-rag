@@ -148,7 +148,7 @@ help = "Apply database migrations"
 cmd = "alembic upgrade head"
 
 [tool.poe.tasks.models]
-help = "Download the retrieval models named in app/llm/models.toml"
+help = "Download the retrieval models and the models that read a PDF"
 cmd = "python -m ops.pull_models"
 
 # `--marketplace` adds the kit's marketplace when this machine does not know it

@@ -6,8 +6,12 @@ from huggingface_hub.errors import (
     RepositoryNotFoundError,
 )
 
-from ops._shared import SetupError
-from ops.pull_models import pull_model
+from ops._shared import DOCLING_LAYOUT_REPO, DOCLING_TABLE_REPO, SetupError
+from ops.pull_models import (
+    download_docling_layout,
+    download_docling_tables,
+    pull_model,
+)
 
 REPO = "example-org/example-model"
 
@@ -49,6 +53,26 @@ def test_stops_with_the_catalog_hint_when_the_repository_does_not_exist() -> Non
 
     with pytest.raises(SetupError, match=r"app/llm/models\.toml"):
         pull_model(REPO, download=download)
+
+
+def test_a_missing_docling_repository_points_at_docling_not_the_catalog() -> None:
+    response = httpx2.Response(
+        404, request=httpx2.Request("GET", "https://hub.invalid")
+    )
+
+    def download(repo_id: str) -> str:
+        raise RepositoryNotFoundError("404 Not Found", response=response)
+
+    with pytest.raises(SetupError, match="the installed Docling package"):
+        pull_model(REPO, download=download, named_in="the installed Docling package")
+
+
+def test_the_pdf_model_downloads_find_what_is_already_cached() -> None:
+    layout = download_docling_layout(DOCLING_LAYOUT_REPO)
+    tables = download_docling_tables(DOCLING_TABLE_REPO)
+
+    assert "docling-layout-heron" in layout
+    assert "docling-models" in tables
 
 
 def test_stops_cleanly_when_the_download_itself_fails() -> None:
