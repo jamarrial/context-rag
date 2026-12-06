@@ -31,6 +31,7 @@ candidates = ["provider:model"]
 [retrieval]
 embedder = "org/embedder"
 reranker = "org/reranker"
+max_chunk_tokens = 256
 """
 REGISTRY = """
 [[workflow]]

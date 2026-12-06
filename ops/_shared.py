@@ -139,7 +139,8 @@ def load_retrieval_models() -> "RetrievalModels":
     except (OSError, tomllib.TOMLDecodeError, ValidationError) as error:
         raise SetupError(
             f"{CATALOG_FILE.name} is missing or invalid ({type(error).__name__}). "
-            "It needs a [retrieval] table with `embedder` and `reranker`."
+            "It needs a [retrieval] table with `embedder`, `reranker` and "
+            "`max_chunk_tokens`."
         ) from error
 
 

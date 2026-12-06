@@ -26,3 +26,11 @@ These run in-process. `uv run poe models` downloads them.
 | --- | --- |
 | Embedder | `Qwen/Qwen3-Embedding-0.6B` |
 | Reranker | `BAAI/bge-reranker-v2-m3` |
+
+## Chunking
+
+Counted with the embedder's own tokenizer.
+
+| Limit | Value |
+| --- | --- |
+| Most tokens in a chunk | 512 |

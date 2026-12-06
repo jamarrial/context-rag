@@ -16,10 +16,11 @@ class ModelAlias(BaseModel):
 
 
 class RetrievalModels(BaseModel):
-    """The Hugging Face repositories of the in-process retrieval models."""
+    """The in-process retrieval models, and the chunk size that fits the embedder."""
 
     embedder: str = Field(min_length=1)
     reranker: str = Field(min_length=1)
+    max_chunk_tokens: int = Field(gt=0)
 
 
 class ModelCatalog(BaseModel):

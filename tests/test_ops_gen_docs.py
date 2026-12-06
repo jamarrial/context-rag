@@ -122,13 +122,16 @@ def test_a_blank_line_separates_a_comment_from_the_next_variable(root: Path) -> 
 def test_models_page_lists_aliases_and_retrieval_models() -> None:
     catalog = ModelCatalog(
         aliases={"evaluator": ModelAlias(candidates=["a:one", "b:two"])},
-        retrieval=RetrievalModels(embedder="org/embed", reranker="org/rank"),
+        retrieval=RetrievalModels(
+            embedder="org/embed", reranker="org/rank", max_chunk_tokens=256
+        ),
     )
 
     page = models_page(catalog)
 
     assert "| `evaluator` | `a:one`, `b:two` |" in page
     assert "| Embedder | `org/embed` |\n| Reranker | `org/rank` |" in page
+    assert "| Most tokens in a chunk | 256 |" in page
 
 
 def test_workflows_page_groups_in_registry_order_and_links_pages() -> None:

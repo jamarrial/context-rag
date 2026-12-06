@@ -13,3 +13,5 @@ candidates = ["anthropic:claude-sonnet-5-5"]
 [retrieval]
 embedder = "Qwen/Qwen3-Embedding-0.6B"
 reranker = "BAAI/bge-reranker-v2-m3"
+# The most tokens a chunk may hold, counted with the embedder's tokenizer.
+max_chunk_tokens = 512

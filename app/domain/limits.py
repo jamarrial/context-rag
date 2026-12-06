@@ -39,6 +39,9 @@ class SearchLimits(BaseModel):
     max_top_k: int = Field(default=20, gt=0)
     """The most chunks a caller may ask a search to return."""
 
+    rrf_k: int = Field(default=60, gt=0)
+    """The constant of reciprocal rank fusion. A larger value flattens the top ranks."""
+
 
 INGEST_LIMITS = IngestLimits()
 SEARCH_LIMITS = SearchLimits()

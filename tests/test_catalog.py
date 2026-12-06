@@ -9,6 +9,7 @@ def test_catalog_names_both_retrieval_models() -> None:
     assert "/" in retrieval.embedder
     assert "/" in retrieval.reranker
     assert retrieval.embedder != retrieval.reranker
+    assert retrieval.max_chunk_tokens > 0
 
 
 def test_catalog_returns_candidates_for_a_known_alias() -> None:

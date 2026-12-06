@@ -149,6 +149,9 @@ def models_page(catalog: ModelCatalog) -> str:
         ("Embedder", f"`{catalog.retrieval.embedder}`"),
         ("Reranker", f"`{catalog.retrieval.reranker}`"),
     ]
+    chunking = [
+        ("Most tokens in a chunk", str(catalog.retrieval.max_chunk_tokens)),
+    ]
     return _page(
         "Model aliases",
         "developer",
@@ -159,6 +162,9 @@ def models_page(catalog: ModelCatalog) -> str:
             "## Retrieval models",
             "These run in-process. `uv run poe models` downloads them.",
             _table(("Role", "Model"), retrieval),
+            "## Chunking",
+            "Counted with the embedder's own tokenizer.",
+            _table(("Limit", "Value"), chunking),
         ],
     )
 
