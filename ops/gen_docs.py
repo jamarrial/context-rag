@@ -1,14 +1,16 @@
-"""Write the reference pages in ``docs/reference/`` from their sources.
+"""Write the reference pages in ``docs/reference/``, and ``openapi.json``.
 
 Each page comes from one file: the task table in ``pyproject.toml``,
-``.env.example``, ``app/llm/models.toml`` or ``docs/workflows.toml``. With
-``--check`` nothing is written, and the run fails if a page would change.
-Run as ``uv run poe docs-gen``.
+``.env.example``, ``app/llm/models.toml`` or ``docs/workflows.toml``. The API
+description ``openapi.json``, at the repo root, comes from the application's
+routes and models. With ``--check`` nothing is written, and the run fails if a
+file would change. Run as ``uv run poe docs-gen``.
 """
 
 import argparse
+import json
 import tomllib
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path, PurePosixPath
 
 from pydantic import ValidationError
@@ -34,6 +36,7 @@ COMMANDS_PAGE = PurePosixPath("docs/reference/commands.md")
 SETTINGS_PAGE = PurePosixPath("docs/reference/settings.md")
 MODELS_PAGE = PurePosixPath("docs/reference/models.md")
 WORKFLOWS_PAGE = PurePosixPath("docs/reference/workflows.md")
+OPENAPI_FILE = PurePosixPath("openapi.json")
 
 GROUP_TITLES = {
     "start": "Start",
@@ -213,11 +216,29 @@ def _read_catalog(root: Path) -> ModelCatalog:
         ) from error
 
 
-def build_pages(root: Path) -> dict[PurePosixPath, str]:
-    """Build every generated page from the sources under ``root``.
+def api_description() -> str:
+    """Return the application's OpenAPI document as the text of ``openapi.json``.
+
+    Building it needs no ``.env``, no database and no model: the application
+    reads its settings and connects on first use.
+    """
+    from app.api.app import create_app
+
+    return json.dumps(create_app().openapi(), indent=2, ensure_ascii=False) + "\n"
+
+
+def build_pages(
+    root: Path, *, api: Callable[[], str] | None = None
+) -> dict[PurePosixPath, str]:
+    """Build every generated file from the sources under ``root``.
+
+    Args:
+        root: The repo to read the sources from.
+        api: Returns the text of ``openapi.json``. Without it, only the
+            reference pages are built.
 
     Returns:
-        The text of each page, keyed by its path relative to the root.
+        The text of each file, keyed by its path relative to the root.
 
     Raises:
         DocsError: A source is missing or invalid, or lacks a description
@@ -226,39 +247,61 @@ def build_pages(root: Path) -> dict[PurePosixPath, str]:
     workflows, problems = read_registry(root)
     if problems:
         raise DocsError("\n".join(problems))
-    return {
+    pages = {
         COMMANDS_PAGE: commands_page(read_tasks(root)),
         SETTINGS_PAGE: settings_page(read_env_example(root)),
         MODELS_PAGE: models_page(_read_catalog(root)),
         WORKFLOWS_PAGE: workflows_page(workflows),
     }
+    if api is not None:
+        pages[OPENAPI_FILE] = api()
+    return pages
 
 
-def changed_pages(root: Path) -> list[PurePosixPath]:
-    """List the generated pages whose file differs from what would be written.
+def changed_pages(
+    root: Path, *, api: Callable[[], str] | None = None
+) -> list[PurePosixPath]:
+    """List the generated files that differ from what would be written.
+
+    Args:
+        root: The repo to compare.
+        api: Returns the text of ``openapi.json``. Without it, that file is
+            not compared.
 
     Raises:
         DocsError: A source is missing or invalid.
     """
     changed: list[PurePosixPath] = []
-    for path, text in build_pages(root).items():
+    for path, text in build_pages(root, api=api).items():
         target = root / path
         if not target.is_file() or target.read_text(encoding="utf-8") != text:
             changed.append(path)
     return changed
 
 
-def write_pages(root: Path) -> list[PurePosixPath]:
-    """Write every generated page that differs from its source.
+def write_pages(
+    root: Path, *, api: Callable[[], str] | None = None
+) -> list[PurePosixPath]:
+    """Write every generated file that differs from its source.
+
+    Args:
+        root: The repo to write into.
+        api: Returns the text of ``openapi.json``. Without it, that file is
+            not written.
 
     Returns:
-        The pages that were written.
+        The files that were written.
 
     Raises:
         DocsError: A source is missing or invalid.
     """
-    pages = build_pages(root)
-    changed = changed_pages(root)
+    pages = build_pages(root, api=api)
+    changed = [
+        path
+        for path, text in pages.items()
+        if not (root / path).is_file()
+        or (root / path).read_text(encoding="utf-8") != text
+    ]
     for path in changed:
         target = root / path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -268,20 +311,20 @@ def write_pages(root: Path) -> list[PurePosixPath]:
 
 def _step(root: Path, *, check: bool) -> None:
     if check:
-        changed = changed_pages(root)
+        changed = changed_pages(root, api=api_description)
         if changed:
             names = ", ".join(str(path) for path in changed)
             raise DocsError(
                 f"Out of date: {names}. Run `uv run poe docs-gen` and commit the "
                 "result."
             )
-        report("ok       every generated page matches its source")
+        report("ok       every generated file matches its source")
         return
-    written = write_pages(root)
+    written = write_pages(root, api=api_description)
     for path in written:
         report(f"wrote    {path}")
     if not written:
-        report("ok       every generated page already matches its source")
+        report("ok       every generated file already matches its source")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -290,7 +333,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="write nothing; fail if a generated page would change",
+        help="write nothing; fail if a generated file would change",
     )
     args = parser.parse_args(argv)
     return run_step(lambda: _step(ROOT, check=args.check))

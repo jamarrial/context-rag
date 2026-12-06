@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
+from fastapi.routing import APIRoute
 
 from app.api import experiences, items, operations, search
 from app.api.errors import PROBLEM_MEDIA_TYPE, install_error_handlers
@@ -39,6 +40,11 @@ def project_version() -> str:
         return str(tomllib.load(file)["project"]["version"])
 
 
+def _operation_id(route: APIRoute) -> str:
+    """Name an operation after its route function, such as ``upload_item``."""
+    return route.name
+
+
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     await lifecycle.startup()
@@ -68,6 +74,7 @@ def create_app() -> FastAPI:
         description=DESCRIPTION,
         openapi_tags=TAGS,
         lifespan=_lifespan,
+        generate_unique_id_function=_operation_id,
     )
     # The search route comes first: its path extends the path of one experience.
     for module in (search, experiences, items, operations):

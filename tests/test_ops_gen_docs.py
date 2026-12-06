@@ -1,5 +1,10 @@
+import json
+import os
 import re
 import shutil
+import subprocess
+import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -21,8 +26,10 @@ from ops._shared import ROOT
 from ops.gen_docs import (
     COMMANDS_PAGE,
     GROUP_TITLES,
+    OPENAPI_FILE,
     READER_TITLES,
     STATUS_TITLES,
+    api_description,
     build_pages,
     changed_pages,
     commands_page,
@@ -231,3 +238,59 @@ def test_main_with_check_exits_zero_when_pages_are_current(
 ) -> None:
     assert main(["--check"]) == 0
     assert "ok" in capsys.readouterr().out
+
+
+def test_the_api_description_is_written_only_when_asked_for(root: Path) -> None:
+    def api() -> str:
+        return '{"openapi": "3.1.0"}\n'
+
+    assert OPENAPI_FILE not in write_pages(root)
+    assert write_pages(root, api=api) == [OPENAPI_FILE]
+    assert (root / OPENAPI_FILE).read_text(encoding="utf-8") == api()
+    assert changed_pages(root, api=api) == []
+    assert changed_pages(root, api=lambda: '{"openapi": "3.2.0"}\n') == [OPENAPI_FILE]
+
+
+def test_the_committed_api_description_matches_the_application() -> None:
+    assert changed_pages(ROOT, api=api_description) == []
+
+
+def test_operations_are_named_after_their_route_functions() -> None:
+    document = json.loads((ROOT / OPENAPI_FILE).read_text(encoding="utf-8"))
+
+    names = {
+        operation["operationId"]
+        for path in document["paths"].values()
+        for operation in path.values()
+    }
+    assert {"create_experience", "upload_item", "search", "get_operation"} <= names
+    assert document["info"]["version"] == read_version()
+
+
+def read_version() -> str:
+    with (ROOT / "pyproject.toml").open("rb") as file:
+        return str(tomllib.load(file)["project"]["version"])
+
+
+def test_the_api_description_is_built_without_env_settings_or_network() -> None:
+    script = (
+        "import app.settings as settings\n"
+        "def refuse():\n"
+        "    raise SystemExit('the settings were read')\n"
+        "settings.get_settings = refuse\n"
+        "from ops.gen_docs import api_description\n"
+        "print('paths' in api_description())\n"
+    )
+
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=ROOT,
+        env={"PATH": os.environ["PATH"], "HF_HUB_OFFLINE": "1"},
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr[-2000:]
+    assert result.stdout.strip().endswith("True")

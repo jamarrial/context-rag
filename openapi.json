@@ -1,0 +1,2048 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Context RAG",
+    "description": "Check one instance against one policy. Create an experience, upload its documents as items, and search within it. Every error is an RFC 9457 problem-details response with a stable `code`.",
+    "version": "0.0.0"
+  },
+  "paths": {
+    "/v1/orgs/{org}/experiences/{exp}:search": {
+      "post": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Search within an experience",
+        "description": "Find the passages of one experience's documents that best answer a query.\n\nOnly the experience in the route is searched. Candidates come from two\nlists, one by meaning and one by shared words, and a reranking model\norders them. Each hit says which item it comes from and where in the\ndocument it sits.",
+        "operationId": "search",
+        "parameters": [
+          {
+            "name": "exp",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The id of the experience.",
+              "title": "Exp"
+            },
+            "description": "The id of the experience."
+          },
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The organization's short name. The one organization is `default`.",
+              "title": "Org"
+            },
+            "description": "The organization's short name. The one organization is `default`."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The chunks that best answer the query, best first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such organization, or no such experience in it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org}/experiences": {
+      "post": {
+        "tags": [
+          "experiences"
+        ],
+        "summary": "Create an experience",
+        "description": "Create an experience in the organization, owned by the caller.\n\nAn experience starts empty. Add its documents as items.",
+        "operationId": "create_experience",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The organization's short name. The one organization is `default`.",
+              "title": "Org"
+            },
+            "description": "The organization's short name. The one organization is `default`."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExperienceCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new experience",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Experience"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such organization.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "experiences"
+        ],
+        "summary": "List experiences",
+        "description": "List the organization's experiences, newest first.\n\nDeleted experiences are left out.",
+        "operationId": "list_experiences",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The organization's short name. The one organization is `default`.",
+              "title": "Org"
+            },
+            "description": "The organization's short name. The one organization is `default`."
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "How many to return on one page.",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "How many to return on one page."
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The `next_page_token` of the previous page. Leave it out for the first page.",
+              "title": "Page Token"
+            },
+            "description": "The `next_page_token` of the previous page. Leave it out for the first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of experiences, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperiencePage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`page_token` is not one this API returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such organization.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org}/experiences/{exp}": {
+      "get": {
+        "tags": [
+          "experiences"
+        ],
+        "summary": "Read an experience",
+        "description": "Read one experience. A deleted experience is not found.",
+        "operationId": "get_experience",
+        "parameters": [
+          {
+            "name": "exp",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The id of the experience.",
+              "title": "Exp"
+            },
+            "description": "The id of the experience."
+          },
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The organization's short name. The one organization is `default`.",
+              "title": "Org"
+            },
+            "description": "The organization's short name. The one organization is `default`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The experience",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Experience"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such organization, or no such experience in it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "experiences"
+        ],
+        "summary": "Delete an experience",
+        "description": "Delete an experience.\n\nIt leaves every list, and every later call that names it answers 404. Its\nitems, their text and their uploaded files stay stored.",
+        "operationId": "delete_experience",
+        "parameters": [
+          {
+            "name": "exp",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The id of the experience.",
+              "title": "Exp"
+            },
+            "description": "The id of the experience."
+          },
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The organization's short name. The one organization is `default`.",
+              "title": "Org"
+            },
+            "description": "The organization's short name. The one organization is `default`."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The experience is deleted"
+          },
+          "422": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such organization, or no such experience in it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org}/experiences/{exp}/items": {
+      "post": {
+        "tags": [
+          "items"
+        ],
+        "summary": "Upload a document",
+        "description": "Upload one file to an experience as an item.\n\nThe answer comes back at once, and the file is read afterwards. Follow the\nreturned operation until its status is `succeeded` or `failed`. An item\ncan be searched once it is `ready`.\n\nUploading the same bytes to the same experience again returns the item\nthat already holds them, with status 200, and starts nothing. If that\nitem's last operation failed, a new operation starts for it.",
+        "operationId": "upload_item",
+        "parameters": [
+          {
+            "name": "exp",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The id of the experience.",
+              "title": "Exp"
+            },
+            "description": "The id of the experience."
+          },
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The organization's short name. The one organization is `default`.",
+              "title": "Org"
+            },
+            "description": "The organization's short name. The one organization is `default`."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_item"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The item and the operation that reads the file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Upload"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The experience already holds these exact bytes. The item and its operation are returned, and nothing new starts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Upload"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such organization, or no such experience in it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The file is over the size limit. Code `too_large`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The file is not a PDF, DOCX, Markdown or text file. Code `unsupported_type`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "items"
+        ],
+        "summary": "List the items of an experience",
+        "description": "List the items of one experience, newest first.",
+        "operationId": "list_items",
+        "parameters": [
+          {
+            "name": "exp",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The id of the experience.",
+              "title": "Exp"
+            },
+            "description": "The id of the experience."
+          },
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The organization's short name. The one organization is `default`.",
+              "title": "Org"
+            },
+            "description": "The organization's short name. The one organization is `default`."
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "How many to return on one page.",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "How many to return on one page."
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The `next_page_token` of the previous page. Leave it out for the first page.",
+              "title": "Page Token"
+            },
+            "description": "The `next_page_token` of the previous page. Leave it out for the first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of items, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`page_token` is not one this API returned.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such organization, or no such experience in it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org}/experiences/{exp}/items/{item}": {
+      "get": {
+        "tags": [
+          "items"
+        ],
+        "summary": "Read an item",
+        "description": "Read one item with what is known about its document.\n\nThe profile is absent until the item is `ready`.",
+        "operationId": "get_item",
+        "parameters": [
+          {
+            "name": "exp",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The id of the experience.",
+              "title": "Exp"
+            },
+            "description": "The id of the experience."
+          },
+          {
+            "name": "item",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The id of the item.",
+              "title": "Item"
+            },
+            "description": "The id of the item."
+          },
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The organization's short name. The one organization is `default`.",
+              "title": "Org"
+            },
+            "description": "The organization's short name. The one organization is `default`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The item and its document's profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such organization, experience or item.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "items"
+        ],
+        "summary": "Delete an item",
+        "description": "Delete an item, its searchable text and its operations.\n\nThe uploaded file is deleted too, unless another item holds the same bytes.",
+        "operationId": "delete_item",
+        "parameters": [
+          {
+            "name": "exp",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The id of the experience.",
+              "title": "Exp"
+            },
+            "description": "The id of the experience."
+          },
+          {
+            "name": "item",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The id of the item.",
+              "title": "Item"
+            },
+            "description": "The id of the item."
+          },
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The organization's short name. The one organization is `default`.",
+              "title": "Org"
+            },
+            "description": "The organization's short name. The one organization is `default`."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The item is deleted"
+          },
+          "422": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such organization, experience or item.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/operations/{op}": {
+      "get": {
+        "tags": [
+          "operations"
+        ],
+        "summary": "Read an operation",
+        "description": "Read the state of one operation, such as the reading of an uploaded file.\n\nAsk again until `status` is `succeeded` or `failed`. A failed operation\ncarries an `error` with a code and a sentence on what to do.",
+        "operationId": "get_operation",
+        "parameters": [
+          {
+            "name": "op",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The id of the operation.",
+              "title": "Op"
+            },
+            "description": "The id of the operation."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation and its state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such operation.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Body_upload_item": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "A PDF, DOCX, Markdown or text file, named with its extension: `.pdf`, `.docx`, `.md`, `.markdown` or `.txt`."
+          },
+          "item_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Date",
+            "description": "The date the information refers to, as `YYYY-MM-DD`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_item"
+      },
+      "Box": {
+        "properties": {
+          "left": {
+            "type": "number",
+            "title": "Left",
+            "description": "Distance of the left edge from the left of the page."
+          },
+          "top": {
+            "type": "number",
+            "title": "Top",
+            "description": "Vertical position of the top edge."
+          },
+          "right": {
+            "type": "number",
+            "title": "Right",
+            "description": "Distance of the right edge from the left of the page."
+          },
+          "bottom": {
+            "type": "number",
+            "title": "Bottom",
+            "description": "Vertical position of the bottom edge."
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin",
+            "description": "Where vertical positions are measured from: `BOTTOMLEFT` or `TOPLEFT`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "left",
+          "top",
+          "right",
+          "bottom",
+          "origin"
+        ],
+        "title": "Box",
+        "description": "A rectangle on a page, in the page's own units."
+      },
+      "ChunkLocator": {
+        "properties": {
+          "headings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Headings",
+            "description": "The section headings above the chunk, outermost first."
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemPosition"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "The elements the chunk's text was taken from, in reading order."
+          },
+          "pages": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Pages",
+            "description": "The pages those elements are on, in ascending order. Empty without pages."
+          }
+        },
+        "type": "object",
+        "required": [
+          "headings",
+          "items",
+          "pages"
+        ],
+        "title": "ChunkLocator",
+        "description": "Where a chunk came from in its document."
+      },
+      "DocKind": {
+        "type": "string",
+        "enum": [
+          "form",
+          "statement",
+          "letter",
+          "contract",
+          "certificate",
+          "report",
+          "other"
+        ],
+        "title": "DocKind",
+        "description": "What kind of document an item is."
+      },
+      "DocumentProfile": {
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version",
+            "description": "The version of this profile's shape.",
+            "default": 1
+          },
+          "layer": {
+            "type": "string",
+            "const": "instance",
+            "title": "Layer",
+            "description": "Which layer the document belongs to. Set from the route it was uploaded through.",
+            "default": "instance"
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type",
+            "description": "The media type of the uploaded file."
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes",
+            "description": "The size of the uploaded file."
+          },
+          "content_hash": {
+            "type": "string",
+            "title": "Content Hash",
+            "description": "The SHA-256 hash of the uploaded file."
+          },
+          "page_count": {
+            "type": "integer",
+            "title": "Page Count",
+            "description": "How many pages the parse found. 0 for a file type without pages."
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "The document's title."
+          },
+          "title_source": {
+            "type": "string",
+            "enum": [
+              "parse",
+              "model",
+              "none"
+            ],
+            "title": "Title Source",
+            "description": "Where the title came from: the parse's title element, a model's suggestion, or nowhere."
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "array",
+            "title": "Sections",
+            "description": "The document's headings in reading order, read from the parse."
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/TableSummary"
+            },
+            "type": "array",
+            "title": "Tables",
+            "description": "The document's tables, read from the parse."
+          },
+          "text_chars_total": {
+            "type": "integer",
+            "title": "Text Chars Total",
+            "description": "How many characters of text the document has."
+          },
+          "text_chars_sent": {
+            "type": "integer",
+            "title": "Text Chars Sent",
+            "description": "How many of those characters were sent to the profiling model."
+          },
+          "doc_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What kind of document a model took it for. Absent when profiling failed."
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language",
+            "description": "The main language a model found. Absent when profiling failed."
+          },
+          "key_fields": {
+            "items": {
+              "$ref": "#/components/schemas/KeyField"
+            },
+            "type": "array",
+            "title": "Key Fields",
+            "description": "The facts a model named whose words code found in the parse."
+          },
+          "key_fields_dropped": {
+            "type": "integer",
+            "title": "Key Fields Dropped",
+            "description": "How many facts a model named whose words are not in the parse.",
+            "default": 0
+          },
+          "sensitivity": {
+            "items": {
+              "$ref": "#/components/schemas/Sensitivity"
+            },
+            "type": "array",
+            "title": "Sensitivity",
+            "description": "The kinds of sensitive content a model found."
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary",
+            "description": "A model's two-sentence summary. Absent when profiling failed."
+          },
+          "unreadable": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unreadable",
+            "description": "A model's notes on anything it could not read."
+          },
+          "profiled_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profiled By",
+            "description": "The model that answered. Absent when profiling failed."
+          },
+          "profile_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Error",
+            "description": "Why profiling failed: `invalid_output` or `provider_error`. Absent when it worked."
+          }
+        },
+        "type": "object",
+        "required": [
+          "media_type",
+          "size_bytes",
+          "content_hash",
+          "page_count",
+          "title",
+          "title_source",
+          "sections",
+          "tables",
+          "text_chars_total",
+          "text_chars_sent"
+        ],
+        "title": "DocumentProfile",
+        "description": "What is known about one uploaded document."
+      },
+      "Experience": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "The experience's id."
+          },
+          "experience_type": {
+            "type": "string",
+            "title": "Experience Type",
+            "description": "The kind of instance. It decides which rules apply."
+          },
+          "status": {
+            "$ref": "#/components/schemas/ExperienceStatus",
+            "description": "`active`, or `deleted` once it has been deleted."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "When the experience was created."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "experience_type",
+          "status",
+          "created_at"
+        ],
+        "title": "Experience",
+        "description": "One instance and where it is in its life."
+      },
+      "ExperienceCreate": {
+        "properties": {
+          "experience_type": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[a-z0-9_-]+$",
+            "title": "Experience Type",
+            "description": "The kind of instance, such as `loan_application`. Lowercase letters, digits, `_` and `-`. It decides which rules apply."
+          }
+        },
+        "type": "object",
+        "required": [
+          "experience_type"
+        ],
+        "title": "ExperienceCreate",
+        "description": "What a caller gives to create an experience."
+      },
+      "ExperiencePage": {
+        "properties": {
+          "experiences": {
+            "items": {
+              "$ref": "#/components/schemas/Experience"
+            },
+            "type": "array",
+            "title": "Experiences",
+            "description": "The experiences on this page."
+          },
+          "next_page_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Page Token",
+            "description": "Pass this as `page_token` to get the next page. Absent on the last page."
+          }
+        },
+        "type": "object",
+        "required": [
+          "experiences"
+        ],
+        "title": "ExperiencePage",
+        "description": "One page of experiences, newest first."
+      },
+      "ExperienceStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "deleted"
+        ],
+        "title": "ExperienceStatus",
+        "description": "Where an experience is in its life."
+      },
+      "FieldProblem": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field",
+            "description": "Where the fault is, such as `body.experience_type` or `query.page_size`."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "What is wrong with it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "message"
+        ],
+        "title": "FieldProblem",
+        "description": "One part of a request that is not valid."
+      },
+      "Item": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "The item's id."
+          },
+          "experience_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Experience Id",
+            "description": "The experience the item belongs to."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ItemKind",
+            "description": "What the item is. Every upload is a `document`."
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "The name the file was uploaded under."
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type",
+            "description": "The media type of the file, decided by its extension."
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes",
+            "description": "The size of the file."
+          },
+          "content_hash": {
+            "type": "string",
+            "title": "Content Hash",
+            "description": "The SHA-256 hash of the file's bytes."
+          },
+          "item_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Date",
+            "description": "The date the information refers to, when the caller gave one."
+          },
+          "status": {
+            "$ref": "#/components/schemas/ItemStatus",
+            "description": "`pending` while it is read, `ready` once it can be searched, `failed` when it could not be read."
+          },
+          "needs_review": {
+            "type": "boolean",
+            "title": "Needs Review",
+            "description": "True when the profiling model gave no valid answer. The item is still searchable."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "When the item was uploaded."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "experience_id",
+          "kind",
+          "title",
+          "media_type",
+          "size_bytes",
+          "content_hash",
+          "item_date",
+          "status",
+          "needs_review",
+          "created_at"
+        ],
+        "title": "Item",
+        "description": "One uploaded file and how far its ingest has come."
+      },
+      "ItemDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "The item's id."
+          },
+          "experience_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Experience Id",
+            "description": "The experience the item belongs to."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ItemKind",
+            "description": "What the item is. Every upload is a `document`."
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "The name the file was uploaded under."
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type",
+            "description": "The media type of the file, decided by its extension."
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes",
+            "description": "The size of the file."
+          },
+          "content_hash": {
+            "type": "string",
+            "title": "Content Hash",
+            "description": "The SHA-256 hash of the file's bytes."
+          },
+          "item_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Date",
+            "description": "The date the information refers to, when the caller gave one."
+          },
+          "status": {
+            "$ref": "#/components/schemas/ItemStatus",
+            "description": "`pending` while it is read, `ready` once it can be searched, `failed` when it could not be read."
+          },
+          "needs_review": {
+            "type": "boolean",
+            "title": "Needs Review",
+            "description": "True when the profiling model gave no valid answer. The item is still searchable."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "When the item was uploaded."
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentProfile"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The document's profile. Absent until the item is `ready`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "experience_id",
+          "kind",
+          "title",
+          "media_type",
+          "size_bytes",
+          "content_hash",
+          "item_date",
+          "status",
+          "needs_review",
+          "created_at",
+          "profile"
+        ],
+        "title": "ItemDetail",
+        "description": "An item with what is known about its document."
+      },
+      "ItemKind": {
+        "type": "string",
+        "enum": [
+          "document",
+          "table"
+        ],
+        "title": "ItemKind",
+        "description": "What an item of an experience is."
+      },
+      "ItemPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "The items on this page."
+          },
+          "next_page_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Page Token",
+            "description": "Pass this as `page_token` to get the next page. Absent on the last page."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ItemPage",
+        "description": "One page of an experience's items, newest first."
+      },
+      "ItemPosition": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref",
+            "description": "The element's address inside the stored parse, such as `#/texts/3`."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "What the parser took the element for, such as `text` or `table`."
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page",
+            "description": "The page the element is on, counted from 1. Absent for a file type without pages."
+          },
+          "box": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Box"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The element's rectangle on its page. Absent for a file type without pages."
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "label"
+        ],
+        "title": "ItemPosition",
+        "description": "One element of a parsed document: a paragraph, a heading or a table."
+      },
+      "ItemStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "ready",
+          "failed"
+        ],
+        "title": "ItemStatus",
+        "description": "How far an item's ingest has come."
+      },
+      "KeyField": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "A short name for the fact."
+          },
+          "value": {
+            "type": "string",
+            "title": "Value",
+            "description": "The value as the document writes it."
+          },
+          "value_type": {
+            "$ref": "#/components/schemas/ValueType",
+            "description": "What kind of value it is."
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote",
+            "description": "The words a model read the value from."
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/QuotePlace"
+            },
+            "type": "array",
+            "title": "Places",
+            "description": "Every place those words occur in the stored parse, found by code."
+          },
+          "ambiguous": {
+            "type": "boolean",
+            "title": "Ambiguous",
+            "description": "True when the words occur at more than one place. No place is preferred."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "value",
+          "value_type",
+          "quote",
+          "places",
+          "ambiguous"
+        ],
+        "title": "KeyField",
+        "description": "One fact a document states, with the place code found it at."
+      },
+      "Operation": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "The operation's id."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OperationKind",
+            "description": "What the operation does. `ingest` reads an uploaded file and makes it searchable."
+          },
+          "status": {
+            "$ref": "#/components/schemas/OperationStatus",
+            "description": "`pending` until it starts, `running` while it works, then `succeeded` or `failed`."
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id",
+            "description": "The item the operation works on."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OperationError"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it failed. Present only when `status` is `failed`."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "When the operation was created."
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At",
+            "description": "When the work started."
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At",
+            "description": "When the work ended, whether it succeeded or failed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "item_id",
+          "created_at",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "Operation",
+        "description": "The state of one long-running piece of work."
+      },
+      "OperationError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "A stable name for the reason, such as `unreadable` or `interrupted`."
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "One sentence a person can act on."
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "detail"
+        ],
+        "title": "OperationError",
+        "description": "Why an operation failed."
+      },
+      "OperationKind": {
+        "type": "string",
+        "enum": [
+          "ingest"
+        ],
+        "title": "OperationKind",
+        "description": "What a long-running operation does."
+      },
+      "OperationStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "running",
+          "succeeded",
+          "failed"
+        ],
+        "title": "OperationStatus",
+        "description": "The state of a long-running operation."
+      },
+      "Problem": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "A URI that names the kind of problem. Always `about:blank`: use `code` to tell problems apart.",
+            "default": "about:blank"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "A short name for the HTTP status, such as `Not Found`."
+          },
+          "status": {
+            "type": "integer",
+            "maximum": 599.0,
+            "minimum": 400.0,
+            "title": "Status",
+            "description": "The HTTP status code of the response."
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "One sentence on what went wrong, for a person."
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "A stable name for the reason, for a program to branch on, such as `experience_not_found`."
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FieldProblem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors",
+            "description": "Each invalid part of the request. Present only when `code` is `invalid_request`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "status",
+          "detail",
+          "code"
+        ],
+        "title": "Problem",
+        "description": "An error, in the form of RFC 9457 problem details."
+      },
+      "QuotePlace": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/ItemPosition",
+            "description": "The element that holds the quote."
+          },
+          "char_start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Char Start",
+            "description": "Where the quote starts in the element's text, counted from 0."
+          },
+          "char_end": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Char End",
+            "description": "Where the quote ends in the element's text. The character at this index is not part of it."
+          },
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row",
+            "description": "For a quote in a table: the row of its cell, counted from 0."
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column",
+            "description": "For a quote in a table: the column of its cell, counted from 0."
+          },
+          "matched_by": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "normalized"
+            ],
+            "title": "Matched By",
+            "description": "`exact` when the quote matched character for character. `normalized` when it matched once spacing, punctuation and letter case were ignored."
+          }
+        },
+        "type": "object",
+        "required": [
+          "item",
+          "char_start",
+          "char_end",
+          "matched_by"
+        ],
+        "title": "QuotePlace",
+        "description": "One place where a quote occurs in a parsed document."
+      },
+      "SearchHit": {
+        "properties": {
+          "chunk_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Chunk Id",
+            "description": "The chunk's id."
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Item Id",
+            "description": "The item the chunk comes from."
+          },
+          "item_title": {
+            "type": "string",
+            "title": "Item Title",
+            "description": "The name that item was uploaded under."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The chunk's text, as it appears in the document."
+          },
+          "locator": {
+            "$ref": "#/components/schemas/ChunkLocator",
+            "description": "Where the chunk came from in the document."
+          },
+          "rerank_score": {
+            "type": "number",
+            "title": "Rerank Score",
+            "description": "How well the chunk answers the query, by the reranking model. Hits are ordered by it, highest first."
+          },
+          "fused_score": {
+            "type": "number",
+            "title": "Fused Score",
+            "description": "The chunk's reciprocal-rank-fusion score over the two candidate lists."
+          },
+          "vector_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vector Rank",
+            "description": "The chunk's rank in the vector list, counted from 1. Absent when it was not in that list."
+          },
+          "keyword_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keyword Rank",
+            "description": "The chunk's rank in the full-text list, counted from 1. Absent when it was not in that list."
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "item_id",
+          "item_title",
+          "text",
+          "locator",
+          "rerank_score",
+          "fused_score",
+          "vector_rank",
+          "keyword_rank"
+        ],
+        "title": "SearchHit",
+        "description": "One chunk a search found."
+      },
+      "SearchRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Query",
+            "description": "What to find, phrased like the evidence it should match."
+          },
+          "top_k": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "description": "How many chunks to return.",
+            "default": 5
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "SearchRequest",
+        "description": "What to look for in one experience."
+      },
+      "SearchResult": {
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "type": "array",
+            "title": "Hits",
+            "description": "At most `top_k` chunks. Empty when the experience has no searchable text."
+          }
+        },
+        "type": "object",
+        "required": [
+          "hits"
+        ],
+        "title": "SearchResult",
+        "description": "The chunks a search found, best first."
+      },
+      "Section": {
+        "properties": {
+          "heading": {
+            "type": "string",
+            "title": "Heading",
+            "description": "The heading's text."
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref",
+            "description": "The heading's address inside the stored parse."
+          },
+          "page_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Start",
+            "description": "The page the section starts on. Absent for a file type without pages."
+          },
+          "page_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page End",
+            "description": "The page the section ends on. Absent for a file type without pages."
+          }
+        },
+        "type": "object",
+        "required": [
+          "heading",
+          "ref"
+        ],
+        "title": "Section",
+        "description": "One heading of a document, read from its parse."
+      },
+      "Sensitivity": {
+        "type": "string",
+        "enum": [
+          "personal_data",
+          "financial",
+          "health",
+          "government_id"
+        ],
+        "title": "Sensitivity",
+        "description": "A kind of sensitive content a document holds."
+      },
+      "TableSummary": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref",
+            "description": "The table's address inside the stored parse."
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns",
+            "description": "The text of the cells in the table's first row."
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows",
+            "description": "How many rows the table has, the first row included."
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page",
+            "description": "The page the table is on. Absent for a file type without pages."
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref",
+          "columns",
+          "rows"
+        ],
+        "title": "TableSummary",
+        "description": "One table of a document, read from its parse."
+      },
+      "Upload": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/Item",
+            "description": "The item the file became, or the item that already held the same bytes."
+          },
+          "operation": {
+            "$ref": "#/components/schemas/Operation",
+            "description": "The operation that reads the file. Follow it to know when the item can be searched."
+          }
+        },
+        "type": "object",
+        "required": [
+          "item",
+          "operation"
+        ],
+        "title": "Upload",
+        "description": "The answer to an upload: the item and the operation that reads it."
+      },
+      "ValueType": {
+        "type": "string",
+        "enum": [
+          "text",
+          "date",
+          "amount",
+          "number",
+          "identifier"
+        ],
+        "title": "ValueType",
+        "description": "What kind of value a key field holds."
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "experiences",
+      "description": "One instance to be checked against a policy."
+    },
+    {
+      "name": "items",
+      "description": "The uploaded documents of an experience."
+    },
+    {
+      "name": "search",
+      "description": "Find passages within one experience."
+    },
+    {
+      "name": "operations",
+      "description": "Follow work that finishes after its request."
+    }
+  ]
+}

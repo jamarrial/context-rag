@@ -7,8 +7,14 @@ from pathlib import Path, PurePosixPath
 import pytest
 
 from ops._docs import DocsError, parse_page
-from ops.docs_check import check_docs, hook_output, read_repo_files, stale_pages
-from ops.gen_docs import write_pages
+from ops.docs_check import (
+    check_api,
+    check_docs,
+    hook_output,
+    read_repo_files,
+    stale_pages,
+)
+from ops.gen_docs import api_description, write_pages
 
 PYPROJECT = """
 [tool.poe.tasks.check]
@@ -426,3 +432,85 @@ def test_parse_page_reads_scalars_lists_and_the_body_line() -> None:
 def test_parse_page_rejects_a_line_of_another_form(front: str) -> None:
     with pytest.raises(DocsError, match=r"docs/index\.md:\d+:"):
         parse_page(INDEX_PAGE, f"---\n{front}\n---\nbody\n")
+
+
+def api_document(**changes: object) -> dict[str, object]:
+    """A complete OpenAPI document with one route and one schema."""
+    operation = {
+        "summary": "Read a thing",
+        "description": "Read one thing by its id.",
+        "tags": ["things"],
+        "parameters": [{"name": "id", "in": "path", "description": "The id."}],
+        "responses": {"200": {"description": "The thing"}},
+    }
+    return {
+        "paths": {"/v1/things/{id}": {"get": operation | changes}},
+        "components": {
+            "schemas": {
+                "Thing": {"properties": {"id": {"description": "The thing's id."}}},
+                "Kind": {"enum": ["a", "b"]},
+            }
+        },
+    }
+
+
+def test_a_complete_api_description_passes() -> None:
+    assert check_api(api_document()) == []
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"summary": ""}, "GET /v1/things/{id} has no summary"),
+        ({"description": None}, "GET /v1/things/{id} has no description"),
+        ({"tags": []}, "GET /v1/things/{id} has no tags"),
+        (
+            {"parameters": [{"name": "id", "in": "path"}]},
+            "parameter `id` has no description",
+        ),
+        ({"responses": {"404": {}}}, "response 404 has no description"),
+    ],
+)
+def test_the_api_check_names_what_lacks_a_description(
+    changes: dict[str, object], message: str
+) -> None:
+    problems = check_api(api_document(**changes))
+
+    assert len(problems) == 1
+    assert message in problems[0]
+    assert problems[0].startswith("openapi.json: ")
+
+
+def test_the_api_check_names_a_field_without_a_description() -> None:
+    document = api_document()
+    document["components"] = {"schemas": {"Thing": {"properties": {"id": {}}}}}
+
+    assert check_api(document) == ["openapi.json: `Thing.id` has no description"]
+
+
+def test_the_applications_api_description_is_complete() -> None:
+    assert check_api(json.loads(api_description())) == []
+
+
+def test_fails_when_the_committed_api_description_is_out_of_date(root: Path) -> None:
+    current = json.dumps(api_document()) + "\n"
+    write(root, "openapi.json", '{"paths": {}}\n')
+    commit(root, 2_000)
+
+    stale = check_docs(root, api=lambda: current)
+    write(root, "openapi.json", current)
+    commit(root, 3_000)
+
+    assert stale == ["openapi.json: differs from what `uv run poe docs-gen` writes"]
+    assert check_docs(root, api=lambda: current) == []
+    assert check_docs(root) == []
+
+
+def test_fails_when_the_api_description_lacks_a_summary(root: Path) -> None:
+    incomplete = json.dumps(api_document(summary="")) + "\n"
+    write(root, "openapi.json", incomplete)
+    commit(root, 2_000)
+
+    assert check_docs(root, api=lambda: incomplete) == [
+        "openapi.json: GET /v1/things/{id} has no summary"
+    ]

@@ -17,8 +17,9 @@ import posixpath
 import re
 import subprocess
 from collections import Counter
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path, PurePosixPath
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
@@ -37,7 +38,7 @@ from ops._docs import (
     read_tasks,
 )
 from ops._shared import ROOT, report, run_step
-from ops.gen_docs import changed_pages
+from ops.gen_docs import OPENAPI_FILE, api_description, changed_pages
 
 DRAFT_NOTE = ":::warning[Draft]"
 GIT_TIMEOUT_S = 30
@@ -305,8 +306,57 @@ def _read_pages(root: Path) -> tuple[list[Page], list[str]]:
     return pages, problems
 
 
-def check_docs(root: Path) -> list[str]:
+HTTP_METHODS = frozenset({"get", "put", "post", "delete", "patch", "head", "options"})
+
+
+def check_api(document: dict[str, Any]) -> list[str]:
+    """Check that an OpenAPI document describes everything a caller meets.
+
+    Every operation needs a summary, a description and a tag. Every parameter,
+    every response and every property of every schema needs a description.
+
+    Returns:
+        One message for each thing that lacks a description.
+    """
+    problems: list[str] = []
+    for path, operations in document.get("paths", {}).items():
+        for method, operation in operations.items():
+            if method not in HTTP_METHODS:
+                continue
+            where = f"{OPENAPI_FILE}: {method.upper()} {path}"
+            problems += [
+                f"{where} has no {part}"
+                for part in ("summary", "description", "tags")
+                if not operation.get(part)
+            ]
+            problems += [
+                f"{where}: parameter `{parameter.get('name')}` has no description"
+                for parameter in operation.get("parameters", [])
+                if not parameter.get("description")
+            ]
+            problems += [
+                f"{where}: response {status} has no description"
+                for status, response in operation.get("responses", {}).items()
+                if not response.get("description")
+            ]
+    schemas = document.get("components", {}).get("schemas", {})
+    for name, schema in schemas.items():
+        problems += [
+            f"{OPENAPI_FILE}: `{name}.{field}` has no description"
+            for field, body in schema.get("properties", {}).items()
+            if not body.get("description")
+        ]
+    return problems
+
+
+def check_docs(root: Path, *, api: Callable[[], str] | None = None) -> list[str]:
     """Run every documentation check under ``root``.
+
+    Args:
+        root: The repo to check.
+        api: Returns the text of ``openapi.json``. With it, the committed file
+            is compared with that text, and the text is checked by
+            ``check_api``. Without it, the API description is not checked.
 
     Returns:
         One message for each failure, in the order the checks ran. Empty when
@@ -322,10 +372,12 @@ def check_docs(root: Path) -> list[str]:
     try:
         problems += [
             f"{path}: differs from what `uv run poe docs-gen` writes"
-            for path in changed_pages(root)
+            for path in changed_pages(root, api=api)
         ]
     except DocsError as error:
         problems.append(str(error))
+    if api is not None:
+        problems += check_api(json.loads(api()))
 
     for name in sorted(files.paths):
         if not name.startswith(f"{DOCS_FOLDER}/"):
@@ -414,7 +466,7 @@ def _hook_step(root: Path) -> None:
 
 
 def _check_step(root: Path) -> None:
-    problems = check_docs(root)
+    problems = check_docs(root, api=api_description)
     for problem in problems:
         report(f"FAILED   {problem}")
     if problems:
