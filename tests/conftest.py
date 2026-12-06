@@ -6,7 +6,7 @@ reach the development database through it.
 """
 
 import tempfile
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
 import pytest
@@ -19,7 +19,9 @@ from sqlalchemy.engine import make_url
 from app.db import blobs
 from app.db import engine as db_engine
 from app.domain.principal import FIXED_ORG_ID, FIXED_USER_ID
+from app.services import runtime as service_runtime
 from ops._shared import MAINTENANCE_DATABASE, ROOT, connect, parse_database_url
+from tests.fakes import FakeEmbedder, FakeProfiler, fake_runtime
 
 TEST_DATABASE = "rag_test"
 # Used when .env is absent: a host that cannot resolve, so nothing connects.
@@ -87,3 +89,21 @@ async def db(migrated_database: str) -> AsyncIterator[None]:
         await connection.execute(
             text("DELETE FROM organization WHERE id <> :id"), {"id": FIXED_ORG_ID}
         )
+
+
+@pytest.fixture
+def profiler() -> FakeProfiler:
+    return FakeProfiler()
+
+
+@pytest.fixture
+def embedder() -> FakeEmbedder:
+    return FakeEmbedder()
+
+
+@pytest.fixture
+def fakes(profiler: FakeProfiler, embedder: FakeEmbedder) -> Iterator[None]:
+    """Run the services with fake models. No model is loaded and none is called."""
+    service_runtime.set_runtime(fake_runtime(embedder=embedder, profiler=profiler))
+    yield
+    service_runtime.set_runtime(None)
