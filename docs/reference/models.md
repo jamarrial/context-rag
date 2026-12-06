@@ -17,6 +17,7 @@ Which model does each job use. Generated from `app/llm/models.toml`. The first c
 | --- | --- |
 | `evaluator` | `anthropic:claude-haiku-5-5` |
 | `rule_compiler` | `anthropic:claude-sonnet-5-5` |
+| `ingest_profiler` | `anthropic:claude-haiku-5-5` |
 
 ## Retrieval models
 

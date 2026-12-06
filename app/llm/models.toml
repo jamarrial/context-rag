@@ -8,6 +8,10 @@ candidates = ["anthropic:claude-haiku-5-5"]
 [aliases.rule_compiler]
 candidates = ["anthropic:claude-sonnet-5-5"]
 
+# Describes each uploaded document: its kind, language, key facts and summary.
+[aliases.ingest_profiler]
+candidates = ["anthropic:claude-haiku-5-5"]
+
 # Retrieval models run in-process. `uv run poe models` downloads them.
 # Changing the embedder means re-embedding every chunk.
 [retrieval]

@@ -24,6 +24,9 @@ class IngestLimits(BaseModel):
     profile_retries: int = Field(default=2, ge=0)
     """How many times the profiler is asked again after an invalid answer."""
 
+    profile_timeout_s: float = Field(default=120.0, gt=0)
+    """How many seconds one profiling call may take, retries included."""
+
 
 class SearchLimits(BaseModel):
     """How deep a search looks and how much it returns."""
