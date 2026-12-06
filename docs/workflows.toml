@@ -103,7 +103,7 @@ id = "manage-members"
 title = "Add people to an organization and set their roles"
 reader = "admin"
 group = "administer"
-stage = 3
+stage = 0
 status = "planned"
 page = ""
 mvp = false
@@ -126,10 +126,15 @@ title = "Create an experience"
 reader = "user"
 group = "prepare"
 stage = 4
-status = "planned"
+status = "built"
 page = ""
 mvp = true
-entry = ["POST /v1/orgs/{org}/experiences"]
+entry = [
+    "POST /v1/orgs/{org}/experiences",
+    "GET /v1/orgs/{org}/experiences",
+    "GET /v1/orgs/{org}/experiences/{exp}",
+    "DELETE /v1/orgs/{org}/experiences/{exp}",
+]
 
 [[workflow]]
 id = "add-items"
@@ -137,10 +142,27 @@ title = "Add documents to an experience"
 reader = "user"
 group = "prepare"
 stage = 4
-status = "planned"
+status = "built"
 page = ""
 mvp = true
-entry = ["POST /v1/orgs/{org}/experiences/{exp}/items"]
+entry = [
+    "POST /v1/orgs/{org}/experiences/{exp}/items",
+    "GET /v1/orgs/{org}/experiences/{exp}/items",
+    "GET /v1/orgs/{org}/experiences/{exp}/items/{item}",
+    "DELETE /v1/orgs/{org}/experiences/{exp}/items/{item}",
+    "GET /v1/operations/{op}",
+]
+
+[[workflow]]
+id = "search-experience"
+title = "Search within one experience"
+reader = "integrator"
+group = "integrate"
+stage = 4
+status = "built"
+page = ""
+mvp = false
+entry = ["POST /v1/orgs/{org}/experiences/{exp}:search"]
 
 [[workflow]]
 id = "create-policy"

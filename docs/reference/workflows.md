@@ -23,8 +23,8 @@ Everything a person or a program can do with Context RAG, and whether it works y
 
 | Workflow | For | Status | First release |
 | --- | --- | --- | --- |
-| Create an experience | User | Planned | Required |
-| Add documents to an experience | User | Planned | Required |
+| Create an experience | User | Works, page in progress | Required |
+| Add documents to an experience | User | Works, page in progress | Required |
 | Check what an experience is missing before evaluating it | User | Planned |  |
 
 ## Evaluate
@@ -64,6 +64,7 @@ Everything a person or a program can do with Context RAG, and whether it works y
 | Workflow | For | Status | First release |
 | --- | --- | --- | --- |
 | Call the API from your own code | Integrator | Planned | Required |
+| Search within one experience | Integrator | Works, page in progress |  |
 | Connect an AI agent to Context RAG | Integrator | Planned |  |
 
 ## Run it yourself
