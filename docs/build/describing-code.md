@@ -112,5 +112,6 @@ A tool offered to other programs is described by its docstring. The first line i
 | Style and docstrings | `uv run poe lint` | In `app/` and `ops/`: a public function, class or module with no docstring, or one in the wrong form; a missing type annotation |
 | Types | `uv run poe typecheck` | A type that does not match its use |
 | Generated pages | `uv run poe docs-check` | A task with no `help` string; a variable in `.env.example` with no comment above it |
+| API description | `uv run poe docs-check` | A route with no summary, description or tag; a parameter, a response or a field with no description |
 
 The checks confirm that a description exists. The `api-reviewer` reads each one for usefulness: a description that only restates the name is a finding.

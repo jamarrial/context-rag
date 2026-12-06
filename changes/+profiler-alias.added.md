@@ -1,0 +1,1 @@
+A new model alias, `ingest_profiler`, names the model that describes each uploaded document, and the Model aliases page now shows the most tokens a chunk may hold. See [Configuration](../build/configuration.md).

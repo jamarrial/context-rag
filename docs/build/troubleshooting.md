@@ -65,6 +65,22 @@ Each entry gives what you see, its cause and the fix.
 
 **Fix:** connect to the network, free disk space, then run `uv run poe models` again.
 
+## A PDF upload fails with `models_missing`
+
+**You see:** an operation with the status `failed` and the error code `models_missing`. Its detail tells you to run `uv run poe models`.
+
+**Cause:** the two models that read a PDF are not in the Hugging Face cache, and the Hub cannot be reached.
+
+**Fix:** connect to the network, run `uv run poe models`, then upload the file again.
+
+## Model calls are not traced
+
+**You see:** `The MLflow server cannot be reached, so model calls are not traced.` in the API's output.
+
+**Cause:** MLflow was not running when the API started.
+
+**Fix:** start it with `uv run poe mlflow`, or start all three servers with `uv run poe dev`, then restart the API.
+
 ## `dev` stops right after it starts
 
 **You see:** all three servers stop a moment after `uv run poe dev` starts them.

@@ -23,6 +23,18 @@ A healthy trace has these steps nested in this order:
 4. The agent run
 5. The request to the model provider
 
+## Traces from the API
+
+When the API starts it turns tracing on and writes to the `context-rag` experiment. Each document that is uploaded and read makes one trace, for the call that profiles it, with these steps:
+
+1. `gateway_call`
+2. The agent run
+3. The request to the model provider
+
+The inputs of `gateway_call` hold the alias, its candidates and the text of the document that was sent to the model. Anyone who can open MLflow can read that text.
+
+If the MLflow server cannot be reached when the API starts, the API runs without traces. Its output then has the line `The MLflow server cannot be reached, so model calls are not traced.` Start MLflow with `uv run poe mlflow`, then restart the API.
+
 ## Reading the timings
 
 - **A step's time includes every step inside it.** The four outer steps therefore show nearly the same duration. That is expected.

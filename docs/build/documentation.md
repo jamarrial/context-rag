@@ -16,7 +16,7 @@ These docs are Markdown files in `docs/`, written beside the code they describe.
 
 | To | Run |
 | --- | --- |
-| Regenerate the reference pages | `uv run poe docs-gen` |
+| Regenerate the reference pages and `openapi.json` | `uv run poe docs-gen` |
 | List pages that may be out of date | `uv run poe docs-stale` |
 | Run every documentation check | `uv run poe docs-check` |
 
@@ -53,6 +53,8 @@ Write a value on one line, as `key: value`. Write a list as `key:` followed by o
 
 Anything that can be read from the code is generated from it. `ops/gen_docs.py` writes the pages in `docs/reference/`. Each says it is generated. Do not edit them; change the source and run `uv run poe docs-gen`.
 
+The same command writes `openapi.json` at the top of the repository: the description of every route, parameter and field, built from the application's routes and models. Do not edit it either.
+
 [Describing code](describing-code.md) says how to write the docstrings and descriptions these pages are built from.
 
 ### 2. Every page says what it covers
@@ -75,7 +77,8 @@ covers:
 
 `uv run poe docs-check` fails when:
 
-- a reference page differs from what the generator would write
+- a reference page, or `openapi.json`, differs from what the generator would write
+- a route has no summary, no description or no tag, or a parameter, a response or a field of the API has no description
 - a page's front matter lacks `title` or `audience`, or holds a key that [Front matter](#front-matter) does not list
 - a page has both `generated` and `covers`, or neither
 - a file in `docs/` has the `.mdx` extension, or is named `_category_.json`

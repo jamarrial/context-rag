@@ -86,7 +86,7 @@ Together those workflows mean a person can prepare an instance, evaluate it agai
 | Check the records and preview the changelog | `uv run poe changes-preview` |
 | Compile the records into `docs/releases/changelog.md` | `uv run towncrier build --yes --version <version>` |
 | Set the version in `pyproject.toml` | `uv version --bump minor`, or `uv version --bump patch` |
-| Regenerate the reference pages | `uv run poe docs-gen` |
+| Regenerate the reference pages and `openapi.json`, which carries the version | `uv run poe docs-gen` |
 | Release commit message | `Release v<version>` |
 | Tag | `v<version>` |
 | Release notes page | `docs/releases/v<version>.md` |

@@ -127,7 +127,7 @@ reader = "user"
 group = "prepare"
 stage = 4
 status = "built"
-page = ""
+page = "use/create-experience.md"
 mvp = true
 entry = [
     "POST /v1/orgs/{org}/experiences",
@@ -143,7 +143,7 @@ reader = "user"
 group = "prepare"
 stage = 4
 status = "built"
-page = ""
+page = "use/add-items.md"
 mvp = true
 entry = [
     "POST /v1/orgs/{org}/experiences/{exp}/items",

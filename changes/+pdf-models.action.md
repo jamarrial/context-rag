@@ -1,0 +1,1 @@
+Run `uv run poe models` again after you update. It now also downloads the two models that read a PDF. Without them the first PDF upload downloads them itself, and fails with the code `models_missing` when there is no network.

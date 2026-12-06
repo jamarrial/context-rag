@@ -14,7 +14,7 @@ For anyone who runs, changes or reviews the code.
 | [Starting over](starting-over.md) | Remove what setup built, one level at a time |
 | [Configuration](configuration.md) | Find where a setting lives, and change the AI model |
 | [Architecture](architecture.md) | Know where code goes and which rules must not break |
-| [Database](database.md) | Work with the two databases and migrations |
+| [Database](database.md) | Work with the databases and migrations |
 | [Tracing](tracing.md) | Read the record of an AI request |
 | [Working with the AI assistant](ai-assistant.md) | Use Claude Code and the agent kit on this repo |
 | [Describing code](describing-code.md) | Write docstrings and descriptions that the reference pages are generated from |
@@ -30,3 +30,5 @@ Reference pages are generated from the code and are never edited by hand:
 | [Settings](../reference/settings.md) | `.env.example` |
 | [Model aliases](../reference/models.md) | `app/llm/models.toml` |
 | [Workflows](../reference/workflows.md) | `docs/workflows.toml` |
+
+`openapi.json`, at the top of the repository, is generated the same way from the application's routes and models.

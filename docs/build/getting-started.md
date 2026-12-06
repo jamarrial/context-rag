@@ -35,7 +35,7 @@ You also need an API key for one AI provider. Anthropic is the default.
     uv run poe bootstrap
     ```
 
-    This checks your machine, creates `.env` with a generated database password, starts PostgreSQL, creates the databases, applies migrations and downloads the retrieval models.
+    This checks your machine, creates `.env` with a generated database password, starts PostgreSQL, creates the databases, applies migrations and downloads the retrieval models and the models that read a PDF.
 
 3. Open `.env` and paste your API key after `ANTHROPIC_API_KEY=`.
 4. Start the three servers:

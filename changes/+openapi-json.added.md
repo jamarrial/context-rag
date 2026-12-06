@@ -1,0 +1,1 @@
+The API description is in `openapi.json` at the top of the repository. `uv run poe docs-gen` writes it, and `uv run poe docs-check` fails when it is out of date or when a route, parameter or field has no description. See [Documentation](../build/documentation.md).

@@ -1,0 +1,1 @@
+`uv run pytest` now needs PostgreSQL running and the models downloaded: run `uv run poe up` and `uv run poe models` first. The tests use their own database, `rag_test`, and never touch your data. See [Database](../build/database.md).
