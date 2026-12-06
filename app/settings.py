@@ -1,6 +1,8 @@
-"""The application's settings: secrets and addresses, loaded once on import."""
+"""The application's settings: secrets and addresses, read from ``.env``."""
 
+from functools import lru_cache
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from dotenv import load_dotenv
 from pydantic import SecretStr
@@ -29,4 +31,22 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr
 
 
-settings = Settings()
+@lru_cache
+def get_settings() -> Settings:
+    """Read the settings once per process, on first use.
+
+    Raises:
+        pydantic.ValidationError: ``.env`` is missing or lacks a required variable.
+    """
+    return Settings()
+
+
+if TYPE_CHECKING:
+    settings: Settings
+
+
+def __getattr__(name: str) -> Settings:
+    """Serve ``settings`` on first access, so importing this module needs no ``.env``."""
+    if name == "settings":
+        return get_settings()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

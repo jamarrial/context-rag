@@ -6,23 +6,29 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-from app.settings import settings
+from app.db import models  # noqa: F401  (registers every table on the metadata)
+from app.db.base import Base
+from app.settings import get_settings
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.database_url)
 
-# Interpret the config file for Python logging.
-# This line sets up loggers basically.
-if config.config_file_name is not None:
+# A caller may pass its own URL as `config.attributes["database_url"]`.
+# Without one, migrations run against the database in the settings.
+database_url: str = config.attributes.get("database_url") or get_settings().database_url
+# The option is read through configparser, where a bare % starts an interpolation.
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
+
+# Interpret the config file for Python logging, unless the caller, such as a
+# test run, keeps its own logging and sets `configure_logger` to False.
+if config.config_file_name is not None and config.attributes.get(
+    "configure_logger", True
+):
     fileConfig(config.config_file_name)
 
-# add your model's MetaData object here
-# for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
-target_metadata = None
+# The tables that `alembic revision --autogenerate` compares the database with.
+target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
