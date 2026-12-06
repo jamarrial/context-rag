@@ -6,16 +6,20 @@ covers:
   - app/api/experiences.py
   - app/api/deps.py
   - app/api/errors.py
+  - app/api/paging.py
   - app/services/experiences.py
   - app/domain/experience.py
+  - app/domain/paging.py
+  - app/domain/errors.py
+  - app/domain/problem.py
+  - app/domain/states.py
+  - app/domain/principal.py
 ---
 # Create an experience
 
-An experience is one instance to be checked: one application, one claim, one case. You create it empty, then [add its documents](add-items.md).
-
 ## What you get
 
-An experience with an id. Every document you add and every search you run names that id.
+An experience: an empty container with an id, to which you then [add the documents](add-items.md) of one instance. [Concepts](concepts.md) says what an experience is.
 
 ## Who can do this
 
@@ -53,12 +57,12 @@ There is no sign-in. Anyone who can reach the API can do this, and acts as the o
 
 | Field | Meaning |
 | --- | --- |
-| `id` | The experience's id |
+| `id` | The id the other routes take in their path |
 | `experience_type` | The kind of instance you gave |
-| `status` | `active`, or `deleted` once it has been deleted |
+| `status` | Always `active`. A deleted experience is not returned by any route |
 | `created_at` | When it was created |
 
-## Read, list and delete
+### Read, list and delete
 
 | To | Send | You get |
 | --- | --- | --- |
@@ -80,6 +84,8 @@ Every error is a JSON document with a `status`, a `detail` for a person and a `c
 | 404 `organization_not_found` | The path names an organization other than `default` | Use `default` |
 | 404 `experience_not_found` | No experience has that id, or it has been deleted | Check the id |
 | 400 `invalid_page_token` | `page_token` is not a `next_page_token` this API returned | Leave `page_token` out to start from the first page |
+| 404 `not_found` | The path is not one the API has | Check the path |
+| 405 `method_not_allowed` | The path exists and does not take that method | Check the method |
 | 500 `internal_error` | The application failed. The answer says no more | Read the API's output where it runs |
 
 ## Do it through the API

@@ -40,11 +40,11 @@ changes/       one small file per change, compiled into the changelog at release
 
 ## Which layer may call which
 
-`app/api` calls `app/services`. Services call `app/db`, `app/retrieval` and `app/llm`. Graphs and MCP tools call services. `app/db`, `app/retrieval` and `app/llm` do not import each other, and every package may import `app/domain`.
+`app/api` calls `app/services`. Services call `app/db`, `app/retrieval` and `app/llm`. Graphs and MCP tools call services. `app/db`, `app/retrieval` and `app/llm` do not import each other. Each of them, the services and the routers may import `app/domain`. `app/tracing` imports only the settings.
 
 `tests/test_layers.py` reads every import under `app/` and fails on one that breaks this order.
 
-- **Routers hold no logic.** A route checks the organization in its path, calls one service function and returns its result.
+- **Routers hold no logic.** A route takes the caller from a dependency, calls one service function and returns its result. A route under `/v1/orgs/{org}` gets a caller only when the organization in its path is the caller's. The upload route also hands the service the function that schedules the reading of the file.
 - **A service function opens its own database session** and commits once. `app/db/engine.py` holds the only engine.
 - **Every entry point shares the services.** The API, a graph and an MCP tool that do the same thing call the same function.
 - **Model calls go through `app/llm`.** No other package under `app/` imports a provider's library. The same test checks this.

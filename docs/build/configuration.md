@@ -4,6 +4,7 @@ audience: developer
 covers:
   - .env.example
   - app/settings.py
+  - app/domain/limits.py
   - app/llm/models.toml
   - app/llm/catalog.py
   - compose.yaml
@@ -30,7 +31,7 @@ The ports of the API, the client and MLflow are set in the task table in `pyproj
 
 `app/settings.py` loads `.env` when it is imported, so every Python entry point gets the same values however it is started. A variable already set in the environment wins over `.env`.
 
-Uploaded files are kept in the folder `BLOB_DIR` names. A relative path starts at the project folder.
+Uploaded files are kept in the folder `BLOB_DIR` names, which is `var/blobs` unless you set it. A relative path starts at the project folder.
 
 Never put a model name in `.env`.
 
@@ -43,7 +44,7 @@ Model choice lives in `app/llm/models.toml`. Each job has an alias, and each ali
 candidates = ["anthropic:claude-haiku-5-5"]
 ```
 
-To change the model for a job, edit its first candidate. To add a fallback, add a second entry:
+To change the model for a job, edit its first candidate, then restart the API: it reads the file once when it starts. To add a fallback, add a second entry:
 
 ```toml
 [aliases.evaluator]

@@ -18,7 +18,7 @@ Install three tools. Everything else is installed by the first command.
    uv run poe bootstrap
    ```
 
-   This checks your tools, creates `.env` with a generated database password, starts PostgreSQL, applies the migrations and downloads the retrieval models. The first run downloads several gigabytes.
+   This checks your tools, creates `.env` with a generated database password, starts PostgreSQL, applies the migrations and downloads the retrieval models and the models that read a PDF. The first run downloads several gigabytes.
 
 2. Open `.env` and paste your API key after `ANTHROPIC_API_KEY=`.
 

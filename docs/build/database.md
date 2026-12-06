@@ -9,6 +9,9 @@ covers:
   - ops/wait_db.py
   - ops/reset.py
   - pyproject.toml
+  - app/db/models.py
+  - app/db/blobs.py
+  - tests/conftest.py
 ---
 # Database
 
@@ -21,6 +24,10 @@ One PostgreSQL server runs in the `rag-postgres` container and holds three datab
 | `rag_test` | Nothing between test runs. Each run of `uv run pytest` drops it, creates it and applies every migration | The tests, in `tests/conftest.py` |
 
 The tables of `rag` are defined in `app/db/models.py`. Every table but `organization` has an `org_id` column. The second migration creates one organization, whose slug is `default`, and one user.
+
+## Running the tests
+
+`uv run pytest` needs PostgreSQL running and the models downloaded: run `uv run poe up` and `uv run poe models` first. The tests load models from the local cache only and never from the network.
 
 Tests never touch `rag`: `tests/conftest.py` points the application's engine at `rag_test` and stops the run if it is on any other database.
 
@@ -45,4 +52,4 @@ Never edit a migration that has already been applied anywhere. Add a new one.
 
 The data lives in a Podman volume named `rag-pgdata`, outside the project folder. It survives deleting the folder.
 
-Uploaded files are not in the database. They are in the folder `BLOB_DIR` names, `var/blobs` by default, each stored once under the SHA-256 hash of its bytes.
+Uploaded files are not in the database. They are in the folder that [Configuration](configuration.md#secrets-and-addresses) names, each stored once under the SHA-256 hash of its bytes.

@@ -5,6 +5,7 @@ covers:
   - scripts/check_trace.py
   - app/tracing/**
   - app/llm/**
+  - app/services/lifecycle.py
   - pyproject.toml
 ---
 # Tracing
@@ -33,14 +34,16 @@ When the API starts it turns tracing on and writes to the `context-rag` experime
 
 The inputs of `gateway_call` hold the alias, its candidates and the text of the document that was sent to the model. Anyone who can open MLflow can read that text.
 
-If the MLflow server cannot be reached when the API starts, the API runs without traces. Its output then has the line `The MLflow server cannot be reached, so model calls are not traced.` Start MLflow with `uv run poe mlflow`, then restart the API.
+If the MLflow server cannot be reached when the API starts, the API runs without traces. [Troubleshooting](troubleshooting.md#model-calls-are-not-traced) has the message and the fix.
+
+The model that answered is on the item's profile, as `profiled_by`.
 
 ## Reading the timings
 
-- **A step's time includes every step inside it.** The four outer steps therefore show nearly the same duration. That is expected.
+- **A step's time includes every step inside it.** The outer steps therefore show nearly the same duration. That is expected.
 - **The innermost step is the time spent waiting for the model.** The gap between it and its parent is the project's own overhead.
 - **The first request after a start is slower.** Compare second and later requests when you measure.
 
-## What a trace records about models
+## What the setup-check trace records about models
 
 The run's candidates are recorded as inputs of `gateway_call`. The model that answered is recorded in the output of the `evaluate` step, as `answered_by`. When a fallback answers, the two differ.

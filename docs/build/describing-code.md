@@ -5,6 +5,7 @@ covers:
   - pyproject.toml
   - app/**
   - ops/gen_docs.py
+  - ops/docs_check.py
   - .env.example
 ---
 # Describing code
@@ -32,18 +33,17 @@ Use `/agent-kit:describe-code` when you add or change anything public.
 In `app/` and `ops/`, every public module, class, function and method has a docstring in Google style: one summary line, then arguments, the return value and the errors raised. Every parameter and return value has a type.
 
 ```python
-def locate_quote(chunk_text: str, quote: str) -> Span | None:
-    """Find a quoted passage in a stored chunk.
+def contains(text: str, part: str) -> bool:
+    """Say whether ``part`` occurs in ``text``, ignoring case, punctuation and spacing.
 
-    Tries an exact match first, then a match that ignores differences in
-    spacing and punctuation.
+    An empty ``part``, or one that is only punctuation, occurs nowhere.
 
     Args:
-        chunk_text: The stored text of one chunk, exactly as parsed.
-        quote: The words a model says it relied on.
+        text: The words to look in.
+        part: The words to look for.
 
     Returns:
-        Where the quote starts and ends in the chunk, or None if it is not there.
+        True when ``part`` is in ``text``.
     """
 ```
 
@@ -52,7 +52,7 @@ def locate_quote(chunk_text: str, quote: str) -> Span | None:
 Every field has a description. Write it as a string directly under the field. Models inherit from `ApiModel` in `app/domain/base.py`, which turns those strings into field descriptions.
 
 ```python
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 
 class ApiModel(BaseModel):
@@ -61,14 +61,14 @@ class ApiModel(BaseModel):
     model_config = ConfigDict(use_attribute_docstrings=True)
 
 
-class Citation(ApiModel):
-    """A quoted passage and where it sits in its source document."""
+class FieldProblem(ApiModel):
+    """One part of a request that is not valid."""
 
-    quote: str
-    """The exact words relied on, as they appear in the source."""
+    field: str
+    """Where the fault is, such as `body.experience_type` or `query.page_size`."""
 
-    page: int = Field(ge=1)
-    """Page number in the source document, counted from 1."""
+    message: str
+    """What is wrong with it."""
 ```
 
 ### Put a rule in the type before you put it in words
@@ -83,21 +83,24 @@ A rule declared in the type appears in the generated schema: a range, a length, 
 Give every route a summary, a description, tags and a declared response model. The docstring is the description. Give every parameter a description.
 
 ```python
+router = APIRouter(prefix="/v1/orgs/{org}/experiences", tags=["experiences"])
+
+PageSize = Annotated[
+    int, Query(ge=1, le=100, description="How many to return on one page.")
+]
+
+
 @router.get(
-    "/experiences",
+    "",
     summary="List experiences",
-    tags=["experiences"],
-    response_description="One page of experiences the caller may see",
+    response_description="One page of experiences, newest first",
 )
 async def list_experiences(
-    page_size: Annotated[
-        int, Query(ge=1, le=100, description="How many to return")
-    ] = 20,
+    principal: CallerInOrg, page_size: PageSize = 20
 ) -> ExperiencePage:
-    """List the experiences the caller may see, newest first.
+    """List the organization's experiences, newest first.
 
-    A member sees their own. An organization admin sees every experience
-    in the organization.
+    Deleted experiences are left out.
     """
 ```
 

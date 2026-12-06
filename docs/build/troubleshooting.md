@@ -5,6 +5,9 @@ covers:
   - ops/**
   - scripts/**
   - app/settings.py
+  - app/retrieval/parsing.py
+  - app/services/ingest.py
+  - app/tracing/setup.py
   - .claude/settings.json
 ---
 # Troubleshooting
@@ -67,7 +70,7 @@ Each entry gives what you see, its cause and the fix.
 
 ## A PDF upload fails with `models_missing`
 
-**You see:** an operation with the status `failed` and the error code `models_missing`. Its detail tells you to run `uv run poe models`.
+**You see:** an operation with the status `failed` and the error code `models_missing`. The API's output has the line `The models that read a PDF are not downloaded.`
 
 **Cause:** the two models that read a PDF are not in the Hugging Face cache, and the Hub cannot be reached.
 

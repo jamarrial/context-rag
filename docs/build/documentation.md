@@ -110,12 +110,12 @@ A page that documents a workflow carries the workflow's id:
 
 ```yaml
 ---
-title: Evaluate an experience
+title: Create an experience
 audience: user
-workflow: evaluate
+workflow: create-experience
 covers:
-  - app/api/evaluations.py
-  - app/services/evaluation.py
+  - app/api/experiences.py
+  - app/services/experiences.py
 ---
 ```
 

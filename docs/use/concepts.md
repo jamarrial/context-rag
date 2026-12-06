@@ -3,12 +3,15 @@ title: Concepts
 audience: user
 covers:
   - docs/workflows.toml
+  - app/domain/experience.py
+  - app/domain/item.py
+  - app/domain/profile.py
 ---
 # Concepts
 
 :::note[Describes the design]
 
-The features on this page are designed and not yet built. [Workflows](../reference/workflows.md) says what works today.
+Experiences, items and profiles work today. Policies, evaluation, answers and validation on this page are designed and not yet built. [Workflows](../reference/workflows.md) says what works today.
 
 :::
 
@@ -21,7 +24,11 @@ Context RAG answers one question: does this instance satisfy this policy, and wh
 | Policy | A document that states requirements. Policies are kept by version |
 | Criterion | One requirement or check in a policy |
 | Instance | The thing being checked: one completed form, or a set of about 1 to 10 documents |
-| Experience | One instance checked against one version of a policy |
+| Experience | One instance to be checked: the container its documents are added to. It is checked against one version of a policy when it is evaluated |
+| Item | One uploaded file of an experience |
+| Operation | A piece of work that finishes after its request, such as the reading of an uploaded file. You ask for it until it has ended |
+| Profile | What is known about one document: facts read from the file, and what an AI model judged |
+| Key field | One fact a document states, such as a date or an amount, with the place it was found |
 | Answer | The result for one criterion |
 | Questionnaire | Every answer for one experience, in the policy's order |
 | Citation | A quoted passage and where it sits in its source document |
