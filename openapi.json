@@ -1481,7 +1481,7 @@
           "field": {
             "type": "string",
             "title": "Field",
-            "description": "Where the fault is, such as `body.experience_type` or `query.page_size`."
+            "description": "Where the fault is, such as `body.experienceType` or `query.maxPageSize`."
           },
           "message": {
             "type": "string",

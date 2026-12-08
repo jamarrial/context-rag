@@ -52,24 +52,17 @@ def contains(text: str, part: str) -> bool:
 Every field has a description. Write it as a string directly under the field. Models inherit from `ApiModel` in `app/domain/base.py`, which turns those strings into field descriptions.
 
 ```python
-from pydantic import BaseModel, ConfigDict
-
-
-class ApiModel(BaseModel):
-    """Base class for every model that crosses the API."""
-
-    model_config = ConfigDict(use_attribute_docstrings=True)
-
-
 class FieldProblem(ApiModel):
     """One part of a request that is not valid."""
 
     field: str
-    """Where the fault is, such as `body.experience_type` or `query.page_size`."""
+    """Where the fault is, such as `body.experienceType` or `query.maxPageSize`."""
 
     message: str
     """What is wrong with it."""
 ```
+
+`ApiModel` also gives each field its JSON name: a field is `snake_case` in Python and `camelCase` in JSON. A model read from a request body inherits from `ApiRequest`, which accepts the camelCase name only.
 
 ### Put a rule in the type before you put it in words
 
@@ -78,15 +71,31 @@ A rule declared in the type appears in the generated schema: a range, a length, 
 - Prefer a declared constraint to a validator function.
 - When a validator function is the only way, state its rule in the field's description as well.
 
-### Routes
-
-Give every route a summary, a description, tags and a declared response model. The docstring is the description. Give every parameter a description.
+One rule is put in words on purpose. A field of the API that holds one of a fixed set of values is a string in the API description, and its description lists every value. In the code the field is an enum, annotated with `AS_STRING` from `app/domain/base.py`, so a value outside the set is still refused.
 
 ```python
-router = APIRouter(prefix="/v1/orgs/{org}/experiences", tags=["experiences"])
+state: Annotated[ItemState, AS_STRING]
+"""`PENDING` while the file is read, `READY` once it can be searched, `FAILED` when it could not be read."""
+```
 
-PageSize = Annotated[
-    int, Query(ge=1, le=100, description="How many to return on one page.")
+`tests/test_api_description.py` fails when the API description holds an enum type, or when such a field's description leaves a value out.
+
+### Routes
+
+Give every route a summary, a description, tags and a declared response model. The docstring is the description. Give every parameter a description, and an alias in camelCase when its name has more than one word.
+
+```python
+router = APIRouter(
+    prefix="/v1/organizations/{organization}/experiences", tags=["experiences"]
+)
+
+MaxPageSize = Annotated[
+    int,
+    Query(
+        alias="maxPageSize",
+        ge=0,
+        description="The most results to return on one page. A page may hold fewer.",
+    ),
 ]
 
 
@@ -96,13 +105,17 @@ PageSize = Annotated[
     response_description="One page of experiences, newest first",
 )
 async def list_experiences(
-    principal: CallerInOrg, page_size: PageSize = 20
+    principal: CallerInOrganization, max_page_size: MaxPageSize = 0
 ) -> ExperiencePage:
     """List the organization's experiences, newest first.
 
-    Deleted experiences are left out.
+    The list has ended when `nextPageToken` is `null`.
     """
 ```
+
+### The API's design rules
+
+The API follows *API Design Patterns* by JJ Geewax. `.claude/rules/api.md` holds its rules as this API applies them: names, data types, identifiers, standard and custom methods, long-running operations, pagination and soft deletion. Read it before you add or change a route.
 
 ### Tools
 
@@ -116,5 +129,6 @@ A tool offered to other programs is described by its docstring. The first line i
 | Types | `uv run poe typecheck` | A type that does not match its use |
 | Generated pages | `uv run poe docs-check` | A task with no `help` string; a variable in `.env.example` with no comment above it |
 | API description | `uv run poe docs-check` | A route with no summary, description or tag; a parameter, a response or a field with no description |
+| API names and shapes | `uv run pytest tests/test_api_description.py` | A name that is not camelCase; an enum type; a fixed set whose description leaves a value out; a list or an operation in the wrong shape |
 
 The checks confirm that a description exists. The `api-reviewer` reads each one for usefulness: a description that only restates the name is a finding.

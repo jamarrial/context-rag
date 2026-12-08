@@ -9,11 +9,12 @@ covers:
 ---
 # Working with the AI assistant
 
-This repository is built with Claude Code. Two files steer it, and both are committed.
+This repository is built with Claude Code. Three files steer it, and all are committed.
 
 | File | What it does |
 | --- | --- |
 | `CLAUDE.md` | The project brief and rules, read at the start of every session |
+| `.claude/rules/api.md` | The API's design rules, loaded when a file under `app/api`, `app/domain` or `app/services`, or `openapi.json`, is read |
 | `.claude/settings.json` | Subscribes this repository to the agent kit and keeps it updated. Holds the hook described under [The docs reminder](#the-docs-reminder) |
 
 ## First session on a new machine
@@ -51,7 +52,7 @@ To see the same list at any time, with pages that are older by commit time as we
 
 ## The Project profile
 
-The kit knows nothing about this project. It reads seven lines from the **Project profile** section of `CLAUDE.md`: how to verify a change, how to rebuild, the layer order, the notes folder, and the documentation, reference and release conventions. Keep that section correct and the skills keep working.
+The kit knows nothing about this project. It reads eight lines from the **Project profile** section of `CLAUDE.md`: how to verify a change, how to rebuild, the layer order, the notes folder, the documentation, reference and release conventions, and the API's design standard. Keep that section correct and the skills keep working.
 
 ## Design notes
 

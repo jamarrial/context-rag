@@ -9,7 +9,7 @@ class FieldProblem(ApiModel):
     """One part of a request that is not valid."""
 
     field: str
-    """Where the fault is, such as `body.experience_type` or `query.page_size`."""
+    """Where the fault is, such as `body.experienceType` or `query.maxPageSize`."""
 
     message: str
     """What is wrong with it."""

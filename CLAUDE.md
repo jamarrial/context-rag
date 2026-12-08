@@ -6,7 +6,7 @@ The two layers are named global and instance. "Local" refers only to this machin
 
 ## Project profile
 
-The agent kit's skills read these seven lines.
+The agent kit's skills read these eight lines.
 
 - Verify: `uv run poe check`
 - Rebuild: `uv run poe bootstrap`
@@ -15,6 +15,7 @@ The agent kit's skills read these seven lines.
 - Docs: pages in `docs/`. Check: `uv run poe docs-check`. Generate: `uv run poe docs-gen`. Stale: `uv run poe docs-stale`. Conventions: `docs/build/documentation.md`. Workflow registry: `docs/workflows.toml`.
 - Reference: standards in `docs/build/describing-code.md`. Lint: `uv run poe lint`. Types: `uv run poe typecheck`.
 - Release: records in `changes/`. Conventions: `docs/build/releasing.md`.
+- API: standard *API Design Patterns* by JJ Geewax. Rules: `.claude/rules/api.md`.
 
 ## Rules
 
@@ -30,6 +31,7 @@ The agent kit's skills read these seven lines.
 10. Anything public is described where the reference is generated from: docstrings, field descriptions, route summaries, parameter descriptions. Use `/agent-kit:describe-code`. Put a rule in the type before putting it in words.
 11. Start from what exists. Before planning or building, run `/agent-kit:take-stock`, and plan from its state note.
 12. This repo holds no website. The public site is the `context-rag-site` repo, which fetches `docs/` at a released version. Nothing is released until the first-release criteria in `docs/build/releasing.md` are met.
+13. The API follows *API Design Patterns* by JJ Geewax. Its rules as this API applies them are in `.claude/rules/api.md`. A new or changed route follows them, and a pattern the API does not use yet is taken from the book.
 
 ## Where things are
 
