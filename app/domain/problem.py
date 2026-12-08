@@ -31,7 +31,7 @@ class Problem(ApiModel):
     """One sentence on what went wrong, for a person."""
 
     code: str
-    """A stable name for the reason, for a program to branch on, such as `experience_not_found`."""
+    """A stable name for the reason, for a program to branch on, such as `EXPERIENCE_NOT_FOUND`."""
 
     errors: list[FieldProblem] | None = None
     """Each invalid part of the request. Present only when `code` is `INVALID_REQUEST`."""

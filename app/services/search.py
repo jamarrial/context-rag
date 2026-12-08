@@ -88,4 +88,5 @@ async def search_experience(
         )
     ]
     hits.sort(key=lambda hit: hit.rerank_score, reverse=True)
-    return SearchResult(results=hits[: request.max_results])
+    wanted = request.max_results or limits.default_max_results
+    return SearchResult(results=hits[:wanted])

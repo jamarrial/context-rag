@@ -29,7 +29,7 @@ class OperationMetadata(ApiModel):
     """What the operation does. `INGEST` reads an uploaded file and makes it searchable."""
 
     item_id: UUID | None
-    """The item the operation works on."""
+    """The item the operation works on. An `INGEST` operation always has one. `null` for a type of operation that works on no item."""
 
     state: Annotated[OperationState, AS_STRING]
     """`PENDING` until the work starts, `RUNNING` while it goes on, then `SUCCEEDED` or `FAILED`."""

@@ -118,7 +118,7 @@ async def test_key_fields_keep_only_the_places_code_finds() -> None:
     result = await build_profile(document, FACTS, call=answering(part))
 
     once, twice = result.profile.key_fields
-    assert result.needs_review is False
+    assert result.review_required is False
     assert result.profile.key_fields_dropped == 1
     assert (once.name, once.ambiguous, len(once.places)) == ("net pay", False, 1)
     assert once.places[0].item.page == 1
@@ -139,7 +139,7 @@ async def test_a_failed_model_call_leaves_the_derived_part_and_asks_for_review()
 
     result = await build_profile(document, FACTS, call=call)
 
-    assert result.needs_review is True
+    assert result.review_required is True
     assert result.raw is None
     assert result.profile.profile_error == "INVALID_OUTPUT"
     assert result.profile.page_count == 2

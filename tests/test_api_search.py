@@ -59,11 +59,16 @@ async def test_a_search_request_is_validated(client: AsyncClient) -> None:
         f"{base}:search", json={"query": "rent", "max_results": 1}
     )
 
+    null = await client.post(
+        f"{base}:search", json={"query": "rent", "maxResults": None}
+    )
+
     for response, field in ((empty, "body.query"), (too_many, "body.maxResults")):
         assert response.status_code == 422
         assert response.json()["code"] == "INVALID_REQUEST"
         assert response.json()["errors"][0]["field"] == field
     assert len(snake.json()["results"]) > 1
+    assert null.json() == snake.json()
 
 
 async def test_only_the_experience_in_the_route_is_searched(

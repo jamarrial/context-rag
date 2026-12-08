@@ -179,9 +179,9 @@ def item_position(item: object) -> ItemPosition:
             right=float(first.bbox.r),
             bottom=float(first.bbox.b),
             origin=(
-                "TOPLEFT"
+                "TOP_LEFT"
                 if str(first.bbox.coord_origin.value) == "TOPLEFT"
-                else "BOTTOMLEFT"
+                else "BOTTOM_LEFT"
             ),
         )
     label = getattr(item, "label", "")

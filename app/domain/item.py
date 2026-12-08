@@ -38,7 +38,7 @@ class Item(ApiModel):
     state: Annotated[ItemState, AS_STRING]
     """`PENDING` while the file is read, `READY` once it can be searched, `FAILED` when it could not be read."""
 
-    needs_review: bool
+    review_required: bool
     """True when the profiling model gave no valid answer. The item is still searchable."""
 
     create_time: datetime

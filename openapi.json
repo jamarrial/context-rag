@@ -33,6 +33,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 63,
               "description": "The organization's short name, which never changes. The one organization is `default`.",
               "title": "Organization"
             },
@@ -108,6 +109,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 63,
               "description": "The organization's short name, which never changes. The one organization is `default`.",
               "title": "Organization"
             },
@@ -181,6 +183,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 63,
               "description": "The organization's short name, which never changes. The one organization is `default`.",
               "title": "Organization"
             },
@@ -206,7 +209,8 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 1024
                 },
                 {
                   "type": "null"
@@ -311,6 +315,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 63,
               "description": "The organization's short name, which never changes. The one organization is `default`.",
               "title": "Organization"
             },
@@ -386,6 +391,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 63,
               "description": "The organization's short name, which never changes. The one organization is `default`.",
               "title": "Organization"
             },
@@ -473,6 +479,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 63,
               "description": "The organization's short name, which never changes. The one organization is `default`.",
               "title": "Organization"
             },
@@ -560,6 +567,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 63,
               "description": "The organization's short name, which never changes. The one organization is `default`.",
               "title": "Organization"
             },
@@ -675,6 +683,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 63,
               "description": "The organization's short name, which never changes. The one organization is `default`.",
               "title": "Organization"
             },
@@ -700,7 +709,8 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 1024
                 },
                 {
                   "type": "null"
@@ -805,6 +815,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 63,
               "description": "The organization's short name, which never changes. The one organization is `default`.",
               "title": "Organization"
             },
@@ -892,6 +903,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 63,
               "description": "The organization's short name, which never changes. The one organization is `default`.",
               "title": "Organization"
             },
@@ -974,6 +986,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 63,
               "description": "The organization's short name, which never changes. The one organization is `default`.",
               "title": "Organization"
             },
@@ -1146,7 +1159,7 @@
           "origin": {
             "type": "string",
             "title": "Origin",
-            "description": "The corner of the page that vertical positions are measured from: `BOTTOMLEFT` or `TOPLEFT`."
+            "description": "The corner of the page that vertical positions are measured from: `BOTTOM_LEFT` or `TOP_LEFT`."
           }
         },
         "type": "object",
@@ -1552,9 +1565,9 @@
             "type": "string",
             "description": "`PENDING` while the file is read, `READY` once it can be searched, `FAILED` when it could not be read."
           },
-          "needsReview": {
+          "reviewRequired": {
             "type": "boolean",
-            "title": "Needsreview",
+            "title": "Reviewrequired",
             "description": "True when the profiling model gave no valid answer. The item is still searchable."
           },
           "createTime": {
@@ -1575,7 +1588,7 @@
           "contentHash",
           "itemDate",
           "state",
-          "needsReview",
+          "reviewRequired",
           "createTime"
         ],
         "title": "Item",
@@ -1621,7 +1634,7 @@
           "label": {
             "type": "string",
             "title": "Label",
-            "description": "What the parser took the element for, such as `text` or `table`."
+            "description": "What the parser took the element for, in the parser's own words and spelling, such as `text`, `section_header` or `table`. The set is the parser's and grows with it."
           },
           "page": {
             "anyOf": [
@@ -1795,7 +1808,7 @@
               }
             ],
             "title": "Itemid",
-            "description": "The item the operation works on."
+            "description": "The item the operation works on. An `INGEST` operation always has one. `null` for a type of operation that works on no item."
           },
           "state": {
             "type": "string",
@@ -1874,7 +1887,7 @@
           "code": {
             "type": "string",
             "title": "Code",
-            "description": "A stable name for the reason, for a program to branch on, such as `experience_not_found`."
+            "description": "A stable name for the reason, for a program to branch on, such as `EXPERIENCE_NOT_FOUND`."
           },
           "errors": {
             "anyOf": [
@@ -2050,12 +2063,18 @@
             "description": "What to find, phrased like the evidence it should match."
           },
           "maxResults": {
-            "type": "integer",
-            "maximum": 20.0,
-            "minimum": 1.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Maxresults",
-            "description": "The most chunks to return.",
-            "default": 5
+            "description": "The most chunks to return, from 1 to 20. Leave it out, or send `null`, for 5."
           }
         },
         "type": "object",

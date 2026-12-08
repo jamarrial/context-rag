@@ -136,7 +136,7 @@ A deleted item is gone for good and cannot be undeleted.
 | `sizeBytes`, `contentHash` | The file's size in bytes and the SHA-256 hash of its bytes |
 | `itemDate` | The date you gave, or `null` |
 | `state` | `PENDING` while it is read, `READY` once it can be searched, `FAILED` when it could not be read |
-| `needsReview` | `true` when the AI model gave no valid answer. See below |
+| `reviewRequired` | `true` when the AI model gave no valid answer. See below |
 | `createTime` | When it was first uploaded |
 
 ### The profile
@@ -172,7 +172,7 @@ The profile has two kinds of fields.
 
 ### When the model gives no valid answer
 
-`needsReview` is `true`. The item is still `READY` and searchable, the fields read by code are filled in, and the model's fields are empty. The profile's `profileError` says why:
+`reviewRequired` is `true`. The item is still `READY` and searchable, the fields read by code are filled in, and the model's fields are empty. The profile's `profileError` says why:
 
 | `profileError` | Cause | Fix |
 | --- | --- | --- |

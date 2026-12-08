@@ -13,6 +13,7 @@ from ops._shared import ROOT
 
 BEFORE = "9b844faaf864"
 NAMES = "c4d1e7a90b35"
+FLAG_AND_ORIGINS = "d5e2f8b01c46"
 ORGANIZATION = "00000000-0000-4000-8000-000000000001"
 USER = "00000000-0000-4000-8000-000000000002"
 
@@ -118,3 +119,57 @@ def test_the_renaming_migration_keeps_rows_rewrites_values_and_reverses(
     assert back == [("active", False), ("deleted", True)]
     assert back_item == [("document", "ready")]
     assert back_operation == [("ingest", "failed", "unreadable", "It broke.")]
+
+
+def test_the_flag_and_origin_migration_keeps_rows_and_reverses(
+    migrated_database: str,
+) -> None:
+    engine = create_engine(migrated_database)
+    experience, item = str(uuid4()), str(uuid4())
+    box = '{"box": {"top": 1.0, "origin": "%s"}, "summary": "A \\"TOPLEFT\\" note"}'
+    try:
+        command.downgrade(config(migrated_database), NAMES)
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO experience (id, org_id, owner_user_id, experience_type) "
+                    "VALUES (:experience, :org, :user, 'loan')"
+                ),
+                {"experience": experience, "org": ORGANIZATION, "user": USER},
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO instance_item (id, experience_id, org_id, type, title, "
+                    "source_uri, content_hash, media_type, size_bytes, state, "
+                    "needs_review, profile) VALUES (:item, :experience, :org, 'DOCUMENT', "
+                    "'a.pdf', 'blob:x', :hash, 'application/pdf', 3, 'READY', true, "
+                    "CAST(:profile AS jsonb))"
+                ),
+                {
+                    "item": item,
+                    "experience": experience,
+                    "org": ORGANIZATION,
+                    "hash": "b" * 64,
+                    "profile": box % "BOTTOMLEFT",
+                },
+            )
+
+        command.upgrade(config(migrated_database), FLAG_AND_ORIGINS)
+        after = rows(
+            engine,
+            "SELECT review_required, profile #>> '{box,origin}', profile ->> 'summary' "
+            "FROM instance_item",
+        )
+
+        command.downgrade(config(migrated_database), NAMES)
+        back = rows(
+            engine, "SELECT needs_review, profile #>> '{box,origin}' FROM instance_item"
+        )
+    finally:
+        command.upgrade(config(migrated_database), "head")
+        with engine.begin() as connection:
+            connection.execute(text("TRUNCATE experience, operation CASCADE"))
+        engine.dispose()
+
+    assert after == [(True, "BOTTOM_LEFT", 'A "TOPLEFT" note')]
+    assert back == [(True, "BOTTOMLEFT")]

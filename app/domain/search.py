@@ -15,12 +15,10 @@ class SearchRequest(ApiRequest):
     query: str = Field(min_length=1, max_length=2000)
     """What to find, phrased like the evidence it should match."""
 
-    max_results: int = Field(
-        default=SEARCH_LIMITS.default_max_results,
-        ge=1,
-        le=SEARCH_LIMITS.max_results_limit,
+    max_results: int | None = Field(
+        default=None, ge=1, le=SEARCH_LIMITS.max_results_limit
     )
-    """The most chunks to return."""
+    """The most chunks to return, from 1 to 20. Leave it out, or send `null`, for 5."""
 
 
 class SearchHit(ApiModel):

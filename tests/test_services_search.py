@@ -149,6 +149,14 @@ async def test_a_deleted_or_unknown_experience_cannot_be_searched(
             )
 
 
+def test_max_results_left_out_and_null_mean_the_same() -> None:
+    left_out = SearchRequest(query="rent")
+    null = SearchRequest.model_validate({"query": "rent", "maxResults": None})
+
+    assert left_out.max_results is None
+    assert null == left_out
+
+
 @pytest.mark.parametrize("max_results", [0, 21])
 def test_max_results_stays_within_its_limits(max_results: int) -> None:
     with pytest.raises(ValueError, match="maxResults"):

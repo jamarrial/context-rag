@@ -46,7 +46,7 @@ class ProfileResult(BaseModel):
 
     profile: DocumentProfile
     raw: dict[str, Any] | None
-    needs_review: bool
+    review_required: bool
 
 
 def _label(item: object) -> str:
@@ -231,7 +231,7 @@ async def build_profile(
         return ProfileResult(
             profile=profile.model_copy(update={"profile_error": error.code}),
             raw=None,
-            needs_review=True,
+            review_required=True,
         )
     completed = await to_thread.run_sync(
         partial(
@@ -245,5 +245,5 @@ async def build_profile(
     return ProfileResult(
         profile=completed,
         raw=answer.output.model_dump(mode="json", by_alias=False),
-        needs_review=False,
+        review_required=False,
     )

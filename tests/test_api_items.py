@@ -62,7 +62,7 @@ async def test_an_upload_returns_an_operation_that_ends_with_the_item(
         "contentHash",
         "itemDate",
         "state",
-        "needsReview",
+        "reviewRequired",
         "createTime",
     }
     assert (item["state"], item["type"], item["title"]) == (

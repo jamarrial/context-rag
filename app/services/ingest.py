@@ -139,7 +139,7 @@ async def _store(
         item.profile = profiled.profile.model_dump(mode="json", by_alias=False)
         item.profile_raw = profiled.raw
         item.profile_schema_version = PROFILE_SCHEMA_VERSION
-        item.needs_review = profiled.needs_review
+        item.review_required = profiled.review_required
         item.state = ItemState.READY
         operation.state = OperationState.SUCCEEDED
         operation.end_time = repositories.now()

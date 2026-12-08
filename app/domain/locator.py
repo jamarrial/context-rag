@@ -25,8 +25,8 @@ class Box(ApiModel):
     bottom: float
     """Vertical position of the bottom edge."""
 
-    origin: Annotated[Literal["BOTTOMLEFT", "TOPLEFT"], AS_STRING]
-    """The corner of the page that vertical positions are measured from: `BOTTOMLEFT` or `TOPLEFT`."""
+    origin: Annotated[Literal["BOTTOM_LEFT", "TOP_LEFT"], AS_STRING]
+    """The corner of the page that vertical positions are measured from: `BOTTOM_LEFT` or `TOP_LEFT`."""
 
 
 class ItemPosition(ApiModel):
@@ -36,7 +36,7 @@ class ItemPosition(ApiModel):
     """The element's address inside the stored parse, such as `#/texts/3`."""
 
     label: str
-    """What the parser took the element for, such as `text` or `table`."""
+    """What the parser took the element for, in the parser's own words and spelling, such as `text`, `section_header` or `table`. The set is the parser's and grows with it."""
 
     page: int | None = Field(default=None, ge=1)
     """The page the element is on, counted from 1. `null` for a file type without pages."""

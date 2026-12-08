@@ -12,10 +12,11 @@ from app.services import experiences
 OrganizationSlug = Annotated[
     str,
     Path(
+        max_length=63,
         description=(
             "The organization's short name, which never changes. The one "
             "organization is `default`."
-        )
+        ),
     ),
 ]
 ExperienceId = Annotated[

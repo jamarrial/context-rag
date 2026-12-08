@@ -61,7 +61,7 @@ async def test_an_ingest_stores_chunks_a_profile_and_the_parse(
     assert operation.done is True
     assert isinstance(operation.result, Item)
     assert operation.metadata.state == "SUCCEEDED"
-    assert (item.state, item.needs_review) == ("READY", False)
+    assert (item.state, item.review_required) == ("READY", False)
     assert [chunk.position for chunk in chunks] == [0, 1, 2]
     rent = chunks[1]
     assert rent.text.startswith("The monthly rent is 1,450 dollars")
@@ -129,7 +129,7 @@ async def test_a_profiler_that_never_answers_leaves_a_searchable_item_for_review
     item = await items.get_item(FIXED_PRINCIPAL, experience_id, item_id)
     profile = await items.get_profile(FIXED_PRINCIPAL, experience_id, item_id)
     assert operation.metadata.state == "SUCCEEDED"
-    assert (item.state, item.needs_review) == ("READY", True)
+    assert (item.state, item.review_required) == ("READY", True)
     assert profile.profile_error == "INVALID_OUTPUT"
     assert profile.title == "Lease Agreement"
     assert profile.sections

@@ -119,7 +119,7 @@ class InstanceItem(Base):
     profile: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     profile_raw: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     profile_schema_version: Mapped[int | None] = mapped_column(Integer)
-    needs_review: Mapped[bool] = mapped_column(Boolean, default=False)
+    review_required: Mapped[bool] = mapped_column(Boolean, default=False)
     create_time: Mapped[datetime] = _created()
 
 
