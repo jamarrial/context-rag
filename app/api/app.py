@@ -62,6 +62,36 @@ def _describe_problems(schema: dict[str, Any]) -> None:
                     content[PROBLEM_MEDIA_TYPE] = content.pop("application/json")
 
 
+def _references(node: object) -> set[str]:
+    """Return the name of every schema that ``node`` points to."""
+    if isinstance(node, dict):
+        found = {
+            value.rsplit("/", 1)[-1]
+            for key, value in node.items()
+            if key == "$ref" and isinstance(value, str)
+        }
+        return found.union(*(_references(value) for value in node.values()))
+    if isinstance(node, list):
+        return set().union(*(_references(value) for value in node))
+    return set()
+
+
+def _drop_unused_schemas(schema: dict[str, Any]) -> None:
+    """Remove every schema that nothing points to.
+
+    A field that holds one of a fixed set is described as a string, which
+    leaves the definition of its enum behind, unused.
+    """
+    schemas = schema.get("components", {}).get("schemas", {})
+    while True:
+        used = _references(schema.get("paths", {})) | _references(schemas)
+        unused = [name for name in schemas if name not in used]
+        if not unused:
+            return
+        for name in unused:
+            del schemas[name]
+
+
 def create_app() -> FastAPI:
     """Build the application with its routes and error handlers.
 
@@ -91,6 +121,7 @@ def create_app() -> FastAPI:
                 routes=app.routes,
             )
             _describe_problems(schema)
+            _drop_unused_schemas(schema)
             app.openapi_schema = schema
         return app.openapi_schema
 

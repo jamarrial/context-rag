@@ -30,9 +30,9 @@ from app.db.models import (
     Organization,
 )
 from app.domain.paging import Cursor
-from app.domain.states import ExperienceStatus, ItemStatus, OperationStatus
+from app.domain.states import ItemState, OperationState
 
-UNFINISHED = (OperationStatus.PENDING, OperationStatus.RUNNING)
+UNFINISHED = (OperationState.PENDING, OperationState.RUNNING)
 
 
 def now() -> datetime:
@@ -49,39 +49,60 @@ async def organization_by_slug(session: AsyncSession, slug: str) -> Organization
 
 
 async def get_experience(
-    session: AsyncSession, org_id: UUID, experience_id: UUID
+    session: AsyncSession,
+    org_id: UUID,
+    experience_id: UUID,
+    *,
+    include_deleted: bool = False,
+    lock: bool = False,
 ) -> Experience | None:
-    """Return an experience of the organization that has not been deleted."""
+    """Return an experience of the organization.
+
+    Args:
+        session: The caller's session.
+        org_id: The organization.
+        experience_id: The experience.
+        include_deleted: True also returns an experience that has been deleted.
+        lock: True holds the row until the transaction ends.
+    """
+    query = select(Experience).where(
+        Experience.id == experience_id, Experience.org_id == org_id
+    )
+    if not include_deleted:
+        query = query.where(Experience.deleted.is_(False))
     result: Experience | None = await session.scalar(
-        select(Experience).where(
-            Experience.id == experience_id,
-            Experience.org_id == org_id,
-            Experience.status == ExperienceStatus.ACTIVE,
-        )
+        query.with_for_update() if lock else query
     )
     return result
 
 
 async def list_experiences(
-    session: AsyncSession, org_id: UUID, *, limit: int, after: Cursor | None
+    session: AsyncSession,
+    org_id: UUID,
+    *,
+    limit: int,
+    after: Cursor | None,
+    include_deleted: bool = False,
 ) -> list[Experience]:
-    """Return the organization's experiences that are not deleted, newest first.
+    """Return the organization's experiences, newest first.
 
     Args:
         session: The caller's session.
         org_id: The organization.
         limit: The most rows to return.
         after: The last row of the previous page, to continue after it.
+        include_deleted: True also returns experiences that have been deleted.
     """
-    query = select(Experience).where(
-        Experience.org_id == org_id, Experience.status == ExperienceStatus.ACTIVE
-    )
+    query = select(Experience).where(Experience.org_id == org_id)
+    if not include_deleted:
+        query = query.where(Experience.deleted.is_(False))
     if after is not None:
         query = query.where(
-            tuple_(Experience.created_at, Experience.id) < (after.created_at, after.id)
+            tuple_(Experience.create_time, Experience.id)
+            < (after.create_time, after.id)
         )
     rows = await session.scalars(
-        query.order_by(Experience.created_at.desc(), Experience.id.desc()).limit(limit)
+        query.order_by(Experience.create_time.desc(), Experience.id.desc()).limit(limit)
     )
     return list(rows)
 
@@ -162,11 +183,11 @@ async def list_items(
     )
     if after is not None:
         query = query.where(
-            tuple_(InstanceItem.created_at, InstanceItem.id)
-            < (after.created_at, after.id)
+            tuple_(InstanceItem.create_time, InstanceItem.id)
+            < (after.create_time, after.id)
         )
     rows = await session.scalars(
-        query.order_by(InstanceItem.created_at.desc(), InstanceItem.id.desc()).limit(
+        query.order_by(InstanceItem.create_time.desc(), InstanceItem.id.desc()).limit(
             limit
         )
     )
@@ -190,7 +211,7 @@ async def latest_operation(
     result: Operation | None = await session.scalar(
         select(Operation)
         .where(Operation.item_id == item_id, Operation.org_id == org_id)
-        .order_by(Operation.created_at.desc(), Operation.id.desc())
+        .order_by(Operation.create_time.desc(), Operation.id.desc())
         .limit(1)
     )
     return result
@@ -209,7 +230,7 @@ async def get_operation(
 
 
 async def fail_unfinished_operations(
-    session: AsyncSession, *, code: str, detail: str
+    session: AsyncSession, *, code: str, message: str
 ) -> int:
     """Mark every operation that is pending or running as failed.
 
@@ -220,22 +241,22 @@ async def fail_unfinished_operations(
     """
     item_ids = (
         select(Operation.item_id)
-        .where(Operation.status.in_(UNFINISHED), Operation.item_id.is_not(None))
+        .where(Operation.state.in_(UNFINISHED), Operation.item_id.is_not(None))
         .scalar_subquery()
     )
     await session.execute(
         update(InstanceItem)
         .where(InstanceItem.id.in_(item_ids))
-        .values(status=ItemStatus.FAILED)
+        .values(state=ItemState.FAILED)
     )
     result = await session.execute(
         update(Operation)
-        .where(Operation.status.in_(UNFINISHED))
+        .where(Operation.state.in_(UNFINISHED))
         .values(
-            status=OperationStatus.FAILED,
+            state=OperationState.FAILED,
             error_code=code,
-            error_detail=detail,
-            finished_at=now(),
+            error_message=message,
+            end_time=now(),
         )
         .returning(Operation.id)
     )

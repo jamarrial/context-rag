@@ -75,7 +75,9 @@ class FakeProfiler:
             raise ModelCallError(self.fail_with, "the fake profiler was told to fail")
         return ModelAnswer(
             output=ModelProfile(
-                doc_kind="other", language="en", summary="A document. It says things."
+                document_kind="OTHER",
+                language="en",
+                summary="A document. It says things.",
             ),
             model_name="fake:profiler",
         )

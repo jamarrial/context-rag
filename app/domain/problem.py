@@ -34,4 +34,4 @@ class Problem(ApiModel):
     """A stable name for the reason, for a program to branch on, such as `experience_not_found`."""
 
     errors: list[FieldProblem] | None = None
-    """Each invalid part of the request. Present only when `code` is `invalid_request`."""
+    """Each invalid part of the request. Present only when `code` is `INVALID_REQUEST`."""

@@ -72,7 +72,7 @@ def sections_of(document: DoclingDocument) -> list[Section]:
         sections.append(
             Section(
                 heading=text,
-                ref=position.ref,
+                reference=position.reference,
                 page_start=position.page,
                 page_end=(following or last_page) if position.page else None,
             )
@@ -88,7 +88,7 @@ def tables_of(document: DoclingDocument) -> list[TableSummary]:
         first_row = table.data.grid[0] if table.data.grid else []
         tables.append(
             TableSummary(
-                ref=position.ref,
+                reference=position.reference,
                 columns=[cell.text for cell in first_row],
                 rows=table.data.num_rows,
                 page=position.page,
@@ -101,16 +101,16 @@ def derive_profile(
     document: DoclingDocument,
     facts: UploadFacts,
     *,
-    text_chars_total: int,
-    text_chars_sent: int,
+    text_character_count: int,
+    sent_character_count: int,
 ) -> DocumentProfile:
     """Build the part of a profile that needs no model.
 
     Args:
         document: The parsed document.
         facts: What the upload itself gives.
-        text_chars_total: How many characters of text the document has.
-        text_chars_sent: How many of them go to the model.
+        text_character_count: How many characters of text the document has.
+        sent_character_count: How many of them go to the model.
     """
     title = title_of(document)
     return DocumentProfile(
@@ -119,11 +119,11 @@ def derive_profile(
         content_hash=facts.content_hash,
         page_count=page_count(document),
         title=title,
-        title_source="parse" if title else "none",
+        title_source="PARSE" if title else "NONE",
         sections=sections_of(document),
         tables=tables_of(document),
-        text_chars_total=text_chars_total,
-        text_chars_sent=text_chars_sent,
+        text_character_count=text_character_count,
+        sent_character_count=sent_character_count,
     )
 
 
@@ -167,7 +167,7 @@ def add_model_part(
             )
         )
     update: dict[str, Any] = {
-        "doc_kind": model_part.doc_kind,
+        "document_kind": model_part.document_kind,
         "language": model_part.language,
         "key_fields": key_fields,
         "key_fields_dropped": dropped,
@@ -178,7 +178,7 @@ def add_model_part(
     }
     if profile.title is None and model_part.title:
         update["title"] = model_part.title
-        update["title_source"] = "model"
+        update["title_source"] = "MODEL"
     return profile.model_copy(update=update)
 
 
@@ -221,8 +221,8 @@ async def build_profile(
             derive_profile,
             document,
             facts,
-            text_chars_total=len(full_text),
-            text_chars_sent=len(text),
+            text_character_count=len(full_text),
+            sent_character_count=len(text),
         )
     )
     try:
@@ -244,6 +244,6 @@ async def build_profile(
     )
     return ProfileResult(
         profile=completed,
-        raw=answer.output.model_dump(mode="json"),
+        raw=answer.output.model_dump(mode="json", by_alias=False),
         needs_review=False,
     )

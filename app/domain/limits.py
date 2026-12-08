@@ -1,4 +1,4 @@
-"""The numbers that bound an upload, a profile and a search.
+"""The numbers that bound an upload, a profile, a list and a search.
 
 Each number has one home here. The chunk token limit is tied to the embedder,
 so it lives beside it in ``app/llm/models.toml``.
@@ -34,6 +34,21 @@ class IngestLimits(BaseModel):
     """How many seconds an operation may stay unfinished before the same upload may start it again."""
 
 
+class PagingLimits(BaseModel):
+    """How large a page of a list may be, and how long its token lasts."""
+
+    model_config = ConfigDict(frozen=True, use_attribute_docstrings=True)
+
+    default_page_size: int = Field(default=20, gt=0)
+    """How many results a page holds when the caller names no size."""
+
+    max_page_size: int = Field(default=100, gt=0)
+    """The most results a page holds. A larger request is read as this number."""
+
+    token_ttl_s: int = Field(default=3600, gt=0)
+    """How many seconds a page token can be used for after it was made."""
+
+
 class SearchLimits(BaseModel):
     """How deep a search looks and how much it returns."""
 
@@ -42,10 +57,10 @@ class SearchLimits(BaseModel):
     candidate_depth: int = Field(default=20, gt=0)
     """How many chunks the vector list and the full-text list each contribute."""
 
-    default_top_k: int = Field(default=5, gt=0)
+    default_max_results: int = Field(default=5, gt=0)
     """How many chunks a search returns when the caller names no number."""
 
-    max_top_k: int = Field(default=20, gt=0)
+    max_results_limit: int = Field(default=20, gt=0)
     """The most chunks a caller may ask a search to return."""
 
     rrf_k: int = Field(default=60, gt=0)
@@ -53,4 +68,5 @@ class SearchLimits(BaseModel):
 
 
 INGEST_LIMITS = IngestLimits()
+PAGING_LIMITS = PagingLimits()
 SEARCH_LIMITS = SearchLimits()

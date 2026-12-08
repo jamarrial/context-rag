@@ -23,6 +23,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    false,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
@@ -30,11 +31,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.domain.states import (
-    ExperienceStatus,
-    ItemKind,
-    ItemStatus,
-    OperationKind,
-    OperationStatus,
+    ItemState,
+    ItemType,
+    OperationState,
+    OperationType,
     values,
 )
 
@@ -61,7 +61,7 @@ class Organization(Base):
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     slug: Mapped[str] = mapped_column(String(63), unique=True)
     name: Mapped[str] = mapped_column(String(200))
-    created_at: Mapped[datetime] = _created()
+    create_time: Mapped[datetime] = _created()
 
 
 class AppUser(Base):
@@ -72,24 +72,24 @@ class AppUser(Base):
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     org_id: Mapped[UUID] = _org()
     name: Mapped[str] = mapped_column(String(200))
-    created_at: Mapped[datetime] = _created()
+    create_time: Mapped[datetime] = _created()
 
 
 class Experience(Base):
     """One instance to be checked against a policy."""
 
     __tablename__ = "experience"
-    __table_args__ = (
-        CheckConstraint(f"status IN ({values(ExperienceStatus)})", name="status"),
-    )
+    __table_args__ = ()
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     org_id: Mapped[UUID] = _org()
     owner_user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("app_user.id"))
     experience_type: Mapped[str] = mapped_column(String(100))
-    status: Mapped[str] = mapped_column(String(20), default=ExperienceStatus.ACTIVE)
-    created_at: Mapped[datetime] = _created()
-    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deleted: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false()
+    )
+    create_time: Mapped[datetime] = _created()
+    delete_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class InstanceItem(Base):
@@ -99,8 +99,8 @@ class InstanceItem(Base):
     __table_args__ = (
         UniqueConstraint("experience_id", "content_hash"),
         Index("ix_instance_item_content_hash", "content_hash"),
-        CheckConstraint(f"kind IN ({values(ItemKind)})", name="kind"),
-        CheckConstraint(f"status IN ({values(ItemStatus)})", name="status"),
+        CheckConstraint(f"type IN ({values(ItemType)})", name="type"),
+        CheckConstraint(f"state IN ({values(ItemState)})", name="state"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
@@ -108,19 +108,19 @@ class InstanceItem(Base):
         Uuid, ForeignKey("experience.id", ondelete="CASCADE"), index=True
     )
     org_id: Mapped[UUID] = _org()
-    kind: Mapped[str] = mapped_column(String(20), default=ItemKind.DOCUMENT)
+    type: Mapped[str] = mapped_column(String(20), default=ItemType.DOCUMENT)
     title: Mapped[str] = mapped_column(String(500))
     source_uri: Mapped[str] = mapped_column(Text)
     content_hash: Mapped[str] = mapped_column(String(64))
     media_type: Mapped[str] = mapped_column(String(200))
     size_bytes: Mapped[int] = mapped_column(BigInteger)
     item_date: Mapped[date | None] = mapped_column(Date)
-    status: Mapped[str] = mapped_column(String(20), default=ItemStatus.PENDING)
+    state: Mapped[str] = mapped_column(String(20), default=ItemState.PENDING)
     profile: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     profile_raw: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     profile_schema_version: Mapped[int | None] = mapped_column(Integer)
     needs_review: Mapped[bool] = mapped_column(Boolean, default=False)
-    created_at: Mapped[datetime] = _created()
+    create_time: Mapped[datetime] = _created()
 
 
 class InstanceChunk(Base):
@@ -160,19 +160,19 @@ class Operation(Base):
 
     __tablename__ = "operation"
     __table_args__ = (
-        CheckConstraint(f"kind IN ({values(OperationKind)})", name="kind"),
-        CheckConstraint(f"status IN ({values(OperationStatus)})", name="status"),
+        CheckConstraint(f"type IN ({values(OperationType)})", name="type"),
+        CheckConstraint(f"state IN ({values(OperationState)})", name="state"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     org_id: Mapped[UUID] = _org()
-    kind: Mapped[str] = mapped_column(String(20), default=OperationKind.INGEST)
-    status: Mapped[str] = mapped_column(String(20), default=OperationStatus.PENDING)
+    type: Mapped[str] = mapped_column(String(20), default=OperationType.INGEST)
+    state: Mapped[str] = mapped_column(String(20), default=OperationState.PENDING)
     item_id: Mapped[UUID | None] = mapped_column(
         Uuid, ForeignKey("instance_item.id", ondelete="CASCADE"), index=True
     )
     error_code: Mapped[str | None] = mapped_column(String(100))
-    error_detail: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = _created()
-    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error_message: Mapped[str | None] = mapped_column(Text)
+    create_time: Mapped[datetime] = _created()
+    start_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    end_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

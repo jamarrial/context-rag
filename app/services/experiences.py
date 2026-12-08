@@ -1,15 +1,18 @@
-"""Create, read, list and delete experiences."""
+"""Create, read, list, delete and restore experiences."""
 
 from uuid import UUID
 
 from app.db import repositories
 from app.db.engine import session_factory
 from app.db.models import Experience as ExperienceRow
-from app.domain.errors import NotFoundError
+from app.domain.errors import NotFoundError, PreconditionFailedError
 from app.domain.experience import Experience, ExperienceCreate, ExperiencePage
 from app.domain.paging import Cursor
 from app.domain.principal import Principal
-from app.domain.states import ExperienceStatus
+
+
+def _to_experience(row: ExperienceRow) -> Experience:
+    return Experience.model_validate(row, from_attributes=True)
 
 
 async def organization_id(slug: str) -> UUID | None:
@@ -32,68 +35,112 @@ async def create_experience(
         session.add(row)
         await session.commit()
         await session.refresh(row)
-    return Experience.model_validate(row, from_attributes=True)
+    return _to_experience(row)
 
 
 async def get_experience(principal: Principal, experience_id: UUID) -> Experience:
-    """Return one experience of the caller's organization.
+    """Return one experience of the caller's organization, deleted or not.
 
     Raises:
-        NotFoundError: There is no such experience, or it has been deleted.
+        NotFoundError: There is no such experience.
     """
     async with session_factory()() as session:
         row = await repositories.get_experience(
-            session, principal.org_id, experience_id
+            session, principal.org_id, experience_id, include_deleted=True
         )
     if row is None:
         raise NotFoundError("experience")
-    return Experience.model_validate(row, from_attributes=True)
+    return _to_experience(row)
 
 
 async def list_experiences(
-    principal: Principal, *, page_size: int, page_token: str | None
+    principal: Principal,
+    *,
+    page_size: int,
+    page_token: str | None,
+    include_deleted: bool = False,
 ) -> ExperiencePage:
     """Return one page of the organization's experiences, newest first.
 
-    Deleted experiences are left out.
+    Args:
+        principal: The caller.
+        page_size: The most experiences to return.
+        page_token: The token of the previous page, or None for the first.
+        include_deleted: True also lists experiences that have been deleted.
 
     Raises:
-        RefusedError: ``page_token`` was not returned by this API.
+        RefusedError: ``page_token`` was not returned by this API, or is too old.
     """
     after = Cursor.decode(page_token) if page_token else None
     async with session_factory()() as session:
         rows = await repositories.list_experiences(
-            session, principal.org_id, limit=page_size + 1, after=after
+            session,
+            principal.org_id,
+            limit=page_size + 1,
+            after=after,
+            include_deleted=include_deleted,
         )
     page = rows[:page_size]
     more = len(rows) > page_size
     return ExperiencePage(
-        experiences=[
-            Experience.model_validate(row, from_attributes=True) for row in page
-        ],
+        results=[_to_experience(row) for row in page],
         next_page_token=(
-            Cursor(created_at=page[-1].created_at, id=page[-1].id).encode()
+            Cursor(create_time=page[-1].create_time, id=page[-1].id).encode()
             if more
             else None
         ),
     )
 
 
-async def delete_experience(principal: Principal, experience_id: UUID) -> None:
-    """Mark an experience as deleted.
+async def delete_experience(principal: Principal, experience_id: UUID) -> Experience:
+    """Mark an experience as deleted, and return it.
 
-    From then on it is absent from lists, and every call that names it finds
-    nothing. Its items, their chunks and their files stay stored.
+    A deleted experience can still be read, and is listed when asked for. Its
+    items cannot be reached until it is restored. Its items, their chunks and
+    their files stay stored.
 
     Raises:
-        NotFoundError: There is no such experience, or it is already deleted.
+        NotFoundError: There is no such experience.
+        PreconditionFailedError: The experience is already deleted. Code
+            ``EXPERIENCE_ALREADY_DELETED``.
     """
     async with session_factory()() as session:
         row = await repositories.get_experience(
-            session, principal.org_id, experience_id
+            session, principal.org_id, experience_id, include_deleted=True, lock=True
         )
         if row is None:
             raise NotFoundError("experience")
-        row.status = ExperienceStatus.DELETED
-        row.deleted_at = repositories.now()
+        if row.deleted:
+            raise PreconditionFailedError(
+                "EXPERIENCE_ALREADY_DELETED", "The experience is already deleted."
+            )
+        row.deleted = True
+        row.delete_time = repositories.now()
         await session.commit()
+        await session.refresh(row)
+    return _to_experience(row)
+
+
+async def undelete_experience(principal: Principal, experience_id: UUID) -> Experience:
+    """Restore a deleted experience, and return it. Its items are as they were.
+
+    Raises:
+        NotFoundError: There is no such experience.
+        PreconditionFailedError: The experience is not deleted. Code
+            ``EXPERIENCE_NOT_DELETED``.
+    """
+    async with session_factory()() as session:
+        row = await repositories.get_experience(
+            session, principal.org_id, experience_id, include_deleted=True, lock=True
+        )
+        if row is None:
+            raise NotFoundError("experience")
+        if not row.deleted:
+            raise PreconditionFailedError(
+                "EXPERIENCE_NOT_DELETED", "The experience is not deleted."
+            )
+        row.deleted = False
+        row.delete_time = None
+        await session.commit()
+        await session.refresh(row)
+    return _to_experience(row)

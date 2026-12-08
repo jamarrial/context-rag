@@ -14,17 +14,17 @@ from tests.fixtures import samples
 pytestmark = pytest.mark.anyio
 
 VALID: dict[str, Any] = {
-    "doc_kind": "statement",
+    "document_kind": "STATEMENT",
     "language": "en",
     "key_fields": [
         {
             "name": "amount due",
             "value": "86.40",
-            "value_type": "amount",
+            "value_type": "AMOUNT",
             "quote": "Amount due: 86.40 dollars",
         }
     ],
-    "sensitivity": ["financial"],
+    "sensitivity": ["FINANCIAL"],
     "summary": "A utility bill. It states the amount due and the due date.",
 }
 FORBIDDEN = {
@@ -37,10 +37,11 @@ FORBIDDEN = {
     "box",
     "bbox",
     "offset",
-    "char_start",
-    "char_end",
+    "character_start",
+    "character_end",
     "places",
     "ref",
+    "reference",
 }
 
 
@@ -86,7 +87,7 @@ def test_the_schema_a_model_fills_holds_nothing_code_can_derive() -> None:
     names = property_names(ModelProfile.model_json_schema())
 
     assert names & FORBIDDEN == set()
-    assert {"doc_kind", "language", "key_fields", "quote", "summary"} <= names
+    assert {"document_kind", "language", "key_fields", "quote", "summary"} <= names
 
 
 def test_a_document_sits_between_markers_it_cannot_close() -> None:
@@ -129,31 +130,31 @@ async def test_a_valid_answer_comes_back_typed_with_the_model_that_gave_it() -> 
         model=FunctionModel(Recorder(VALID)),
     )
 
-    assert answer.output.doc_kind == "statement"
+    assert answer.output.document_kind == "STATEMENT"
     assert answer.output.key_fields[0].quote == "Amount due: 86.40 dollars"
     assert answer.model_name.startswith("function:")
 
 
 async def test_an_invalid_answer_is_sent_back_until_one_is_valid() -> None:
-    recorder = Recorder({**VALID, "doc_kind": "spreadsheet"}, VALID)
+    recorder = Recorder({**VALID, "document_kind": "spreadsheet"}, VALID)
 
     answer = await profile_text(
         samples.TEXT, output_retries=1, timeout_s=10, model=FunctionModel(recorder)
     )
 
-    assert answer.output.doc_kind == "statement"
+    assert answer.output.document_kind == "STATEMENT"
     assert len(recorder.prompts) == 2
 
 
 async def test_only_invalid_answers_end_as_invalid_output() -> None:
-    recorder = Recorder({**VALID, "doc_kind": "spreadsheet"})
+    recorder = Recorder({**VALID, "document_kind": "spreadsheet"})
 
     with pytest.raises(ModelCallError) as raised:
         await profile_text(
             samples.TEXT, output_retries=2, timeout_s=10, model=FunctionModel(recorder)
         )
 
-    assert raised.value.code == "invalid_output"
+    assert raised.value.code == "INVALID_OUTPUT"
     assert len(recorder.prompts) == 3
 
 
@@ -166,7 +167,7 @@ async def test_a_provider_failure_ends_as_provider_error() -> None:
             samples.TEXT, output_retries=2, timeout_s=10, model=FunctionModel(failing)
         )
 
-    assert raised.value.code == "provider_error"
+    assert raised.value.code == "PROVIDER_ERROR"
     assert samples.PLANTED_INSTRUCTION not in raised.value.detail
 
 

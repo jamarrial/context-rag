@@ -13,15 +13,17 @@ def test_main_serves_the_application() -> None:
 
 
 async def test_a_v1_route_answers(client: AsyncClient) -> None:
-    response = await client.get("/v1/orgs/default/experiences")
+    response = await client.get("/v1/organizations/default/experiences")
 
     assert response.status_code == 200
-    assert response.json() == {"experiences": [], "next_page_token": None}
+    assert response.json() == {"results": [], "nextPageToken": None}
 
 
-async def test_the_template_routes_are_gone(client: AsyncClient) -> None:
-    for path in ("/", "/hello/world"):
+async def test_the_template_routes_and_the_abbreviated_path_are_gone(
+    client: AsyncClient,
+) -> None:
+    for path in ("/", "/hello/world", "/v1/orgs/default/experiences"):
         response = await client.get(path)
 
         assert response.status_code == 404
-        assert response.json()["code"] == "not_found"
+        assert response.json()["code"] == "NOT_FOUND"

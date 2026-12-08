@@ -3,11 +3,11 @@
 Every value here is read from the stored parse by code. No model supplies one.
 """
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field
 
-from app.domain.base import ApiModel
+from app.domain.base import AS_STRING, ApiModel
 
 
 class Box(ApiModel):
@@ -25,14 +25,14 @@ class Box(ApiModel):
     bottom: float
     """Vertical position of the bottom edge."""
 
-    origin: Literal["BOTTOMLEFT", "TOPLEFT"]
-    """The corner of the page that vertical positions are measured from."""
+    origin: Annotated[Literal["BOTTOMLEFT", "TOPLEFT"], AS_STRING]
+    """The corner of the page that vertical positions are measured from: `BOTTOMLEFT` or `TOPLEFT`."""
 
 
 class ItemPosition(ApiModel):
     """One element of a parsed document: a paragraph, a heading or a table."""
 
-    ref: str
+    reference: str
     """The element's address inside the stored parse, such as `#/texts/3`."""
 
     label: str
@@ -64,10 +64,10 @@ class QuotePlace(ApiModel):
     item: ItemPosition
     """The element that holds the quote."""
 
-    char_start: int = Field(ge=0)
+    character_start: int = Field(ge=0)
     """Where the quote starts in the element's text, counted from 0."""
 
-    char_end: int = Field(ge=0)
+    character_end: int = Field(ge=0)
     """Where the quote ends in the element's text. The character at this index is not part of it."""
 
     row: int | None = Field(default=None, ge=0)
@@ -76,5 +76,5 @@ class QuotePlace(ApiModel):
     column: int | None = Field(default=None, ge=0)
     """For a quote in a table: the column of its cell, counted from 0."""
 
-    matched_by: Literal["exact", "normalized"]
-    """`exact` when the quote matched character for character. `normalized` when it matched once spacing, punctuation and letter case were ignored."""
+    matched_by: Annotated[Literal["EXACT", "NORMALIZED"], AS_STRING]
+    """`EXACT` when the quote matched character for character. `NORMALIZED` when it matched once spacing, punctuation and letter case were ignored."""

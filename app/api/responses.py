@@ -23,11 +23,11 @@ def problems(**described: str) -> Responses:
     responses: Responses = {
         422: {
             "model": Problem,
-            "description": "The request is not valid. Code `invalid_request`.",
+            "description": "The request is not valid. Code `INVALID_REQUEST`.",
         },
         500: {
             "model": Problem,
-            "description": "The application failed. Code `internal_error`.",
+            "description": "The application failed. Code `INTERNAL_ERROR`.",
         },
     }
     for key, description in described.items():
@@ -52,6 +52,20 @@ def success(status: int, model: type[BaseModel], description: str) -> Responses:
     return {status: {"model": model, "description": description}}
 
 
-NO_ORG = "No such organization."
-NO_EXPERIENCE = "No such organization, or no such experience in it."
-NO_ITEM = "No such organization, experience or item."
+NO_ORGANIZATION = "No such organization. Code `ORGANIZATION_NOT_FOUND`."
+NO_EXPERIENCE = (
+    "No such organization, or no such experience in it. Code "
+    "`ORGANIZATION_NOT_FOUND` or `EXPERIENCE_NOT_FOUND`."
+)
+NO_LIVE_EXPERIENCE = (
+    "No such organization, no such experience in it, or the experience is "
+    "deleted. Code `ORGANIZATION_NOT_FOUND` or `EXPERIENCE_NOT_FOUND`."
+)
+NO_ITEM = (
+    "No such organization, experience or item, or the experience is deleted. "
+    "Code `ORGANIZATION_NOT_FOUND`, `EXPERIENCE_NOT_FOUND` or `ITEM_NOT_FOUND`."
+)
+BAD_PAGE_TOKEN = (
+    "`pageToken` is not one this API returned, or is more than an hour old. "
+    "Code `INVALID_PAGE_TOKEN`."
+)

@@ -130,10 +130,11 @@ status = "built"
 page = "use/create-experience.md"
 mvp = true
 entry = [
-    "POST /v1/orgs/{org}/experiences",
-    "GET /v1/orgs/{org}/experiences",
-    "GET /v1/orgs/{org}/experiences/{exp}",
-    "DELETE /v1/orgs/{org}/experiences/{exp}",
+    "POST /v1/organizations/{organization}/experiences",
+    "GET /v1/organizations/{organization}/experiences",
+    "GET /v1/organizations/{organization}/experiences/{experience}",
+    "DELETE /v1/organizations/{organization}/experiences/{experience}",
+    "POST /v1/organizations/{organization}/experiences/{experience}:undelete",
 ]
 
 [[workflow]]
@@ -146,11 +147,12 @@ status = "built"
 page = "use/add-items.md"
 mvp = true
 entry = [
-    "POST /v1/orgs/{org}/experiences/{exp}/items",
-    "GET /v1/orgs/{org}/experiences/{exp}/items",
-    "GET /v1/orgs/{org}/experiences/{exp}/items/{item}",
-    "DELETE /v1/orgs/{org}/experiences/{exp}/items/{item}",
-    "GET /v1/operations/{op}",
+    "POST /v1/organizations/{organization}/experiences/{experience}/items",
+    "GET /v1/organizations/{organization}/experiences/{experience}/items",
+    "GET /v1/organizations/{organization}/experiences/{experience}/items/{item}",
+    "GET /v1/organizations/{organization}/experiences/{experience}/items/{item}/profile",
+    "DELETE /v1/organizations/{organization}/experiences/{experience}/items/{item}",
+    "GET /v1/operations/{operation}",
 ]
 
 [[workflow]]
@@ -162,7 +164,7 @@ stage = 4
 status = "built"
 page = ""
 mvp = false
-entry = ["POST /v1/orgs/{org}/experiences/{exp}:search"]
+entry = ["POST /v1/organizations/{organization}/experiences/{experience}:search"]
 
 [[workflow]]
 id = "create-policy"
@@ -173,7 +175,7 @@ stage = 4
 status = "planned"
 page = ""
 mvp = true
-entry = ["POST /v1/orgs/{org}/policies"]
+entry = ["POST /v1/organizations/{organization}/policies"]
 
 [[workflow]]
 id = "edit-rules"
@@ -217,7 +219,7 @@ stage = 5
 status = "planned"
 page = ""
 mvp = true
-entry = ["POST /v1/orgs/{org}/experiences/{exp}/evaluations"]
+entry = ["POST /v1/organizations/{organization}/experiences/{experience}/evaluations"]
 
 [[workflow]]
 id = "read-questionnaire"
@@ -294,7 +296,7 @@ stage = 0
 status = "planned"
 page = ""
 mvp = false
-entry = ["POST /v1/orgs/{org}/experiences/{exp}:ask"]
+entry = ["POST /v1/organizations/{organization}/experiences/{experience}:ask"]
 
 [[workflow]]
 id = "replay"

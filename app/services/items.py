@@ -1,4 +1,4 @@
-"""Upload, read, list and delete the items of an experience."""
+"""Upload, read, list and delete the items of an experience, and read a profile."""
 
 from collections.abc import Callable
 from datetime import date, timedelta
@@ -19,20 +19,17 @@ from app.domain.errors import (
     TooLargeError,
     UnsupportedTypeError,
 )
-from app.domain.item import Item, ItemDetail, ItemPage, Upload
+from app.domain.item import Item, ItemPage
 from app.domain.limits import INGEST_LIMITS, IngestLimits
+from app.domain.operation import Operation
 from app.domain.paging import Cursor
 from app.domain.principal import Principal
 from app.domain.profile import PROFILE_SCHEMA_VERSION, DocumentProfile
-from app.domain.states import ItemStatus, OperationErrorCode, OperationStatus
+from app.domain.states import ItemState, OperationErrorCode, OperationState
 from app.retrieval.parsing import MEDIA_TYPES, ParseError, file_type
-from app.services.operations import INTERRUPTED_DETAIL, to_operation
+from app.services.operations import INTERRUPTED_MESSAGE, to_item, to_operation
 
 TITLE_LENGTH = 500
-
-
-def _to_item(row: InstanceItem) -> Item:
-    return Item.model_validate(row, from_attributes=True)
 
 
 def _title(filename: str) -> str:
@@ -56,12 +53,12 @@ async def _require_experience(
 
 def _finished_or_alive(operation: OperationRow, limits: IngestLimits) -> bool:
     """Say whether an operation needs no new run: it succeeded, or is still young."""
-    status = OperationStatus(operation.status)
-    if status == OperationStatus.SUCCEEDED:
+    state = OperationState(operation.state)
+    if state == OperationState.SUCCEEDED:
         return True
-    if status == OperationStatus.FAILED:
+    if state == OperationState.FAILED:
         return False
-    age = repositories.now() - operation.created_at
+    age = repositories.now() - operation.create_time
     return age < timedelta(seconds=limits.operation_stale_s)
 
 
@@ -74,11 +71,11 @@ async def upload_item(
     item_date: date | None = None,
     schedule: Callable[[UUID], object] | None = None,
     limits: IngestLimits = INGEST_LIMITS,
-) -> tuple[Upload, bool]:
-    """Store an uploaded file as an item and create the operation that reads it.
+) -> tuple[Operation, bool]:
+    """Store an uploaded file as an item and return the operation that reads it.
 
-    The same bytes uploaded to the same experience again return the item that
-    already holds them, and nothing new starts. Two cases start a new
+    The same bytes uploaded to the same experience again return the operation
+    of the item that already holds them, and nothing new starts. Two cases start a new
     operation for that same item, and take its name and date from the new
     upload: its last operation failed, or its last operation has been
     unfinished for longer than ``limits.operation_stale_s``.
@@ -95,13 +92,14 @@ async def upload_item(
         limits: The size limit, and how long an operation may stay unfinished.
 
     Returns:
-        The item with its operation, and whether a new operation was created.
+        The operation, which names its item in its metadata, and whether the
+        operation is new.
 
     Raises:
         NotFoundError: There is no such experience, or it has been deleted.
         UnsupportedTypeError: The file is not a PDF, DOCX, Markdown or text file.
         TooLargeError: The file is over the size limit.
-        RefusedError: The file is empty. Code ``empty_file``.
+        RefusedError: The file is empty. Code ``EMPTY_FILE``.
     """
     title = _title(filename)
     try:
@@ -109,10 +107,10 @@ async def upload_item(
     except ParseError as error:
         raise UnsupportedTypeError(error.code, error.detail) from error
     if not data:
-        raise RefusedError("empty_file", "The file is empty.")
+        raise RefusedError("EMPTY_FILE", "The file is empty.")
     if len(data) > limits.max_upload_bytes:
         raise TooLargeError(
-            "too_large",
+            "TOO_LARGE",
             f"The file is {len(data)} bytes. The limit is "
             f"{limits.max_upload_bytes} bytes.",
         )
@@ -128,17 +126,17 @@ async def upload_item(
         if item is not None:
             last = await repositories.latest_operation(session, org_id, item.id)
             if last is not None and _finished_or_alive(last, limits):
-                return Upload(item=_to_item(item), operation=to_operation(last)), False
-            if last is not None and last.status != OperationStatus.FAILED:
-                last.status = OperationStatus.FAILED
+                return to_operation(last, item), False
+            if last is not None and last.state != OperationState.FAILED:
+                last.state = OperationState.FAILED
                 last.error_code = OperationErrorCode.INTERRUPTED
-                last.error_detail = INTERRUPTED_DETAIL
-                last.finished_at = repositories.now()
+                last.error_message = INTERRUPTED_MESSAGE
+                last.end_time = repositories.now()
             # The new upload may correct the name the first one had.
             item.title = title
             item.media_type = MEDIA_TYPES[kind]
             item.item_date = item_date
-            item.status = ItemStatus.PENDING
+            item.state = ItemState.PENDING
         else:
             item = InstanceItem(
                 experience_id=experience_id,
@@ -160,18 +158,15 @@ async def upload_item(
         await session.refresh(operation)
     if schedule is not None:
         schedule(operation.id)
-    return Upload(item=_to_item(item), operation=to_operation(operation)), True
+    return to_operation(operation, item), True
 
 
-async def get_item(
-    principal: Principal, experience_id: UUID, item_id: UUID
-) -> ItemDetail:
-    """Return one item with its document's profile.
-
-    A profile stored in an older shape than this code reads is left out.
+async def get_item(principal: Principal, experience_id: UUID, item_id: UUID) -> Item:
+    """Return one item of an experience.
 
     Raises:
-        NotFoundError: There is no such experience or no such item in it.
+        NotFoundError: There is no such experience, it is deleted, or it has no
+            such item.
     """
     async with session_factory()() as session:
         await _require_experience(session, principal, experience_id)
@@ -180,11 +175,30 @@ async def get_item(
         )
     if row is None:
         raise NotFoundError("item")
-    current = row.profile and row.profile_schema_version == PROFILE_SCHEMA_VERSION
-    return ItemDetail(
-        **_to_item(row).model_dump(),
-        profile=DocumentProfile.model_validate(row.profile) if current else None,
-    )
+    return to_item(row)
+
+
+async def get_profile(
+    principal: Principal, experience_id: UUID, item_id: UUID
+) -> DocumentProfile:
+    """Return the profile of an item's document.
+
+    Raises:
+        NotFoundError: There is no such experience or item, with the code of
+            whichever is missing. Code ``PROFILE_NOT_FOUND`` when the item has
+            no profile yet, or its profile was stored in an older form than
+            this code reads.
+    """
+    async with session_factory()() as session:
+        await _require_experience(session, principal, experience_id)
+        row = await repositories.get_item(
+            session, principal.org_id, experience_id, item_id
+        )
+    if row is None:
+        raise NotFoundError("item")
+    if not row.profile or row.profile_schema_version != PROFILE_SCHEMA_VERSION:
+        raise NotFoundError("profile")
+    return DocumentProfile.model_validate(row.profile)
 
 
 async def list_items(
@@ -205,9 +219,9 @@ async def list_items(
     page = rows[:page_size]
     more = len(rows) > page_size
     return ItemPage(
-        items=[_to_item(row) for row in page],
+        results=[to_item(row) for row in page],
         next_page_token=(
-            Cursor(created_at=page[-1].created_at, id=page[-1].id).encode()
+            Cursor(create_time=page[-1].create_time, id=page[-1].id).encode()
             if more
             else None
         ),

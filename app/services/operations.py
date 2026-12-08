@@ -4,35 +4,59 @@ from uuid import UUID
 
 from app.db import repositories
 from app.db.engine import session_factory
+from app.db.models import InstanceItem
 from app.db.models import Operation as OperationRow
 from app.domain.errors import NotFoundError
-from app.domain.operation import Operation, OperationError
+from app.domain.item import Item
+from app.domain.operation import Operation, OperationError, OperationMetadata
 from app.domain.principal import Principal
-from app.domain.states import OperationErrorCode, OperationKind, OperationStatus
+from app.domain.states import OperationErrorCode, OperationState, OperationType
 
 INTERRUPTED = OperationErrorCode.INTERRUPTED
-INTERRUPTED_DETAIL = (
+INTERRUPTED_MESSAGE = (
     "The application stopped before this finished. Upload the file again."
 )
+ENDED = frozenset({OperationState.SUCCEEDED, OperationState.FAILED})
 
 
-def to_operation(row: OperationRow) -> Operation:
-    """Turn a stored operation into the form the API returns."""
+def to_item(row: InstanceItem) -> Item:
+    """Turn a stored item into the form the API returns."""
+    return Item.model_validate(row, from_attributes=True)
+
+
+def to_operation(row: OperationRow, item: InstanceItem | None) -> Operation:
+    """Turn a stored operation into the form the API returns.
+
+    ``done`` and ``result`` are worked out from the stored state: nothing but
+    the state, the times and the error is stored for an operation.
+
+    Args:
+        row: The stored operation.
+        item: The item it works on. Its ``result`` once the operation succeeded.
+    """
+    state = OperationState(row.state)
+    result: Item | OperationError | None = None
+    if state == OperationState.SUCCEEDED and item is not None:
+        result = to_item(item)
+    elif state == OperationState.FAILED:
+        result = OperationError(
+            code=OperationErrorCode(
+                row.error_code or OperationErrorCode.INTERNAL_ERROR
+            ),
+            message=row.error_message or "",
+        )
     return Operation(
         id=row.id,
-        kind=OperationKind(row.kind),
-        status=OperationStatus(row.status),
-        item_id=row.item_id,
-        error=(
-            OperationError(
-                code=OperationErrorCode(row.error_code), detail=row.error_detail or ""
-            )
-            if row.error_code
-            else None
+        done=state in ENDED,
+        result=result,
+        metadata=OperationMetadata(
+            type=OperationType(row.type),
+            item_id=row.item_id,
+            state=state,
+            create_time=row.create_time,
+            start_time=row.start_time,
+            end_time=row.end_time,
         ),
-        created_at=row.created_at,
-        started_at=row.started_at,
-        finished_at=row.finished_at,
     )
 
 
@@ -44,9 +68,10 @@ async def get_operation(principal: Principal, operation_id: UUID) -> Operation:
     """
     async with session_factory()() as session:
         row = await repositories.get_operation(session, principal.org_id, operation_id)
-    if row is None:
-        raise NotFoundError("operation")
-    return to_operation(row)
+        if row is None:
+            raise NotFoundError("operation")
+        item = await session.get(InstanceItem, row.item_id) if row.item_id else None
+    return to_operation(row, item)
 
 
 async def fail_interrupted_operations() -> int:
@@ -61,9 +86,7 @@ async def fail_interrupted_operations() -> int:
     """
     async with session_factory()() as session:
         count = await repositories.fail_unfinished_operations(
-            session,
-            code=INTERRUPTED,
-            detail=INTERRUPTED_DETAIL,
+            session, code=INTERRUPTED, message=INTERRUPTED_MESSAGE
         )
         await session.commit()
     return count

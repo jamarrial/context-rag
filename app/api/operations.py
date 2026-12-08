@@ -11,15 +11,15 @@ router = APIRouter(prefix="/v1/operations", tags=["operations"])
 
 
 @router.get(
-    "/{op}",
+    "/{operation}",
     summary="Read an operation",
-    response_description="The operation and its state",
-    responses=problems(s404="No such operation."),
+    response_description="The operation",
+    responses=problems(s404="No such operation. Code `OPERATION_NOT_FOUND`."),
 )
-async def get_operation(principal: Caller, op: OperationId) -> Operation:
-    """Read the state of one operation, such as the reading of an uploaded file.
+async def get_operation(principal: Caller, operation: OperationId) -> Operation:
+    """Read one long-running operation, such as the reading of an uploaded file.
 
-    Ask again until `status` is `succeeded` or `failed`. A failed operation
-    carries an `error` with a code and a sentence on what to do.
+    Ask again until `done` is true. `result` is then what the work produced,
+    or an error with a `code` and a `message` that says what to do.
     """
-    return await operations.get_operation(principal, op)
+    return await operations.get_operation(principal, operation)

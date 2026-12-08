@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException
 from app.domain.errors import (
     DomainError,
     NotFoundError,
+    PreconditionFailedError,
     TooLargeError,
     UnsupportedTypeError,
 )
@@ -20,10 +21,10 @@ PROBLEM_MEDIA_TYPE = "application/problem+json"
 logger = logging.getLogger(__name__)
 
 # A refusal is 422 unless its code is listed here.
-STATUS_BY_CODE = {"invalid_page_token": HTTPStatus.BAD_REQUEST}
+STATUS_BY_CODE = {"INVALID_PAGE_TOKEN": HTTPStatus.BAD_REQUEST}
 HTTP_CODES = {
-    HTTPStatus.NOT_FOUND: "not_found",
-    HTTPStatus.METHOD_NOT_ALLOWED: "method_not_allowed",
+    HTTPStatus.NOT_FOUND: "NOT_FOUND",
+    HTTPStatus.METHOD_NOT_ALLOWED: "METHOD_NOT_ALLOWED",
 }
 
 
@@ -59,6 +60,8 @@ def problem_response(
 def _status_of(error: DomainError) -> HTTPStatus:
     if isinstance(error, NotFoundError):
         return HTTPStatus.NOT_FOUND
+    if isinstance(error, PreconditionFailedError):
+        return HTTPStatus.PRECONDITION_FAILED
     if isinstance(error, TooLargeError):
         return HTTPStatus.REQUEST_ENTITY_TOO_LARGE
     if isinstance(error, UnsupportedTypeError):
@@ -81,7 +84,7 @@ async def _validation_error(request: Request, error: Exception) -> JSONResponse:
     ]
     return problem_response(
         HTTPStatus.UNPROCESSABLE_ENTITY,
-        code="invalid_request",
+        code="INVALID_REQUEST",
         detail="The request is not valid. `errors` lists each fault.",
         errors=errors,
     )
@@ -92,7 +95,7 @@ async def _http_error(request: Request, error: Exception) -> JSONResponse:
     status = HTTPStatus(error.status_code)
     return problem_response(
         status,
-        code=HTTP_CODES.get(status, f"http_{status.value}"),
+        code=HTTP_CODES.get(status, f"HTTP_{status.value}"),
         detail=str(error.detail),
     )
 
@@ -101,7 +104,7 @@ async def _unexpected_error(request: Request, error: Exception) -> JSONResponse:
     logger.exception("Unhandled error on %s %s", request.method, request.url.path)
     return problem_response(
         HTTPStatus.INTERNAL_SERVER_ERROR,
-        code="internal_error",
+        code="INTERNAL_ERROR",
         detail="The request could not be completed.",
     )
 

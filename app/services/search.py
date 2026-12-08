@@ -37,7 +37,7 @@ async def search_experience(
         limits: How deep each candidate list goes.
 
     Returns:
-        At most ``request.top_k`` hits, best first.
+        At most ``request.max_results`` chunks, best first.
 
     Raises:
         NotFoundError: There is no such experience, or it has been deleted.
@@ -61,7 +61,7 @@ async def search_experience(
             session, org_id, experience_id, [chunk_id for chunk_id, _ in fused]
         )
     if not rows:
-        return SearchResult(hits=[])
+        return SearchResult(results=[])
     by_id = {chunk.id: (chunk, title) for chunk, title in rows}
     candidates = [(chunk_id, score) for chunk_id, score in fused if chunk_id in by_id]
     scores = await to_thread.run_sync(
@@ -88,4 +88,4 @@ async def search_experience(
         )
     ]
     hits.sort(key=lambda hit: hit.rerank_score, reverse=True)
-    return SearchResult(hits=hits[: request.top_k])
+    return SearchResult(results=hits[: request.max_results])

@@ -44,28 +44,28 @@ def test_any_other_extension_is_refused(name: str) -> None:
     with pytest.raises(ParseError) as raised:
         parse(b"x", name, **LIMITS)
 
-    assert raised.value.code == "unsupported_type"
+    assert raised.value.code == "UNSUPPORTED_TYPE"
 
 
 def test_a_file_over_the_size_limit_is_refused_before_it_is_read() -> None:
     with pytest.raises(ParseError) as raised:
         parse(b"x" * 11, "bill.txt", max_bytes=10, max_pages=10)
 
-    assert raised.value.code == "too_large"
+    assert raised.value.code == "TOO_LARGE"
 
 
 def test_a_file_that_is_not_what_its_name_says_is_unreadable() -> None:
     with pytest.raises(ParseError) as raised:
         parse(b"%PDF-1.4 not really", "stub.pdf", **LIMITS)
 
-    assert raised.value.code == "unreadable"
+    assert raised.value.code == "UNREADABLE"
 
 
 def test_a_pdf_with_too_many_pages_is_refused() -> None:
     with pytest.raises(ParseError) as raised:
         parse(samples.pdf_bytes(), "stub.pdf", max_bytes=1_000_000, max_pages=1)
 
-    assert raised.value.code == "too_many_pages"
+    assert raised.value.code == "TOO_MANY_PAGES"
 
 
 def test_a_pdf_is_parsed_with_a_page_and_a_box_for_each_element() -> None:
@@ -77,7 +77,7 @@ def test_a_pdf_is_parsed_with_a_page_and_a_box_for_each_element() -> None:
     assert "Net pay for the period was 3,310.42 dollars." in text
     assert {position.page for position in positions} == {1, 2}
     assert all(position.box is not None for position in positions)
-    assert all(position.ref.startswith("#/texts/") for position in positions)
+    assert all(position.reference.startswith("#/texts/") for position in positions)
 
 
 def test_a_docx_is_parsed_with_its_headings_and_its_table() -> None:
@@ -148,5 +148,5 @@ def test_a_pdf_without_downloaded_models_fails_as_models_missing(
         check=False,
     )
 
-    assert "models_missing | " in result.stdout, result.stderr[-2000:]
+    assert "MODELS_MISSING | " in result.stdout, result.stderr[-2000:]
     assert "not available on the server" in result.stdout

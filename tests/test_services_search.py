@@ -26,13 +26,13 @@ async def experience_with(
     *files: tuple[str, bytes], principal: Principal = FIXED_PRINCIPAL
 ) -> UUID:
     created = await experiences.create_experience(
-        principal, ExperienceCreate(experience_type="loan_application")
+        principal, ExperienceCreate(experienceType="loan_application")
     )
     for filename, data in files:
-        uploaded, _ = await items.upload_item(
+        operation, _ = await items.upload_item(
             principal, created.id, filename=filename, data=data
         )
-        await run_ingest(uploaded.operation.id)
+        await run_ingest(operation.id)
     return created.id
 
 
@@ -44,30 +44,30 @@ async def test_a_search_returns_the_chunk_that_answers_best_first(
     result = await search_experience(
         FIXED_PRINCIPAL,
         experience_id,
-        SearchRequest(query="What is the monthly rent in dollars?", top_k=2),
+        SearchRequest(query="What is the monthly rent in dollars?", maxResults=2),
     )
 
-    best = result.hits[0]
-    assert len(result.hits) == 2
+    best = result.results[0]
+    assert len(result.results) == 2
     assert "1,450 dollars" in best.text
     assert best.item_title == "lease.md"
     assert best.locator.headings == ["Lease Agreement", "Rent"]
     assert best.vector_rank is not None
     assert best.keyword_rank is not None
     assert best.fused_score > 0
-    assert result.hits[0].rerank_score >= result.hits[1].rerank_score
+    assert result.results[0].rerank_score >= result.results[1].rerank_score
 
 
 async def test_the_keyword_list_finds_an_exact_amount(db: None, fakes: None) -> None:
     experience_id = await experience_with(("lease.md", LEASE), ("bill.txt", BILL))
 
     result = await search_experience(
-        FIXED_PRINCIPAL, experience_id, SearchRequest(query="86.40", top_k=5)
+        FIXED_PRINCIPAL, experience_id, SearchRequest(query="86.40", maxResults=5)
     )
 
-    bill = next(hit for hit in result.hits if "86.40" in hit.text)
+    bill = next(hit for hit in result.results if "86.40" in hit.text)
     assert bill.keyword_rank == 1
-    assert bill is result.hits[0]
+    assert bill is result.results[0]
 
 
 async def test_a_search_never_leaves_its_experience_or_its_organization(
@@ -79,10 +79,14 @@ async def test_a_search_never_leaves_its_experience_or_its_organization(
     theirs = await experience_with(("lease.md", LEASE), principal=other)
 
     result = await search_experience(
-        FIXED_PRINCIPAL, searched, SearchRequest(query="monthly rent dollars", top_k=20)
+        FIXED_PRINCIPAL,
+        searched,
+        SearchRequest(query="monthly rent dollars", maxResults=20),
     )
     in_sibling = await search_experience(
-        FIXED_PRINCIPAL, sibling, SearchRequest(query="monthly rent dollars", top_k=20)
+        FIXED_PRINCIPAL,
+        sibling,
+        SearchRequest(query="monthly rent dollars", maxResults=20),
     )
 
     searched_items = {
@@ -91,11 +95,11 @@ async def test_a_search_never_leaves_its_experience_or_its_organization(
             await items.list_items(
                 FIXED_PRINCIPAL, searched, page_size=10, page_token=None
             )
-        ).items
+        ).results
     }
-    assert len(result.hits) == 3
-    assert {hit.item_id for hit in result.hits} == searched_items
-    assert {hit.item_id for hit in in_sibling.hits}.isdisjoint(searched_items)
+    assert len(result.results) == 3
+    assert {hit.item_id for hit in result.results} == searched_items
+    assert {hit.item_id for hit in in_sibling.results}.isdisjoint(searched_items)
     with pytest.raises(NotFoundError):
         await search_experience(
             FIXED_PRINCIPAL, theirs, SearchRequest(query="monthly rent dollars")
@@ -108,18 +112,18 @@ async def test_top_k_and_the_candidate_depth_bound_what_comes_back(
     db: None, fakes: None
 ) -> None:
     experience_id = await experience_with(("lease.md", LEASE), ("bill.txt", BILL))
-    query = SearchRequest(query="rent lease tenant bill amount", top_k=1)
+    query = SearchRequest(query="rent lease tenant bill amount", maxResults=1)
 
     one = await search_experience(FIXED_PRINCIPAL, experience_id, query)
     shallow = await search_experience(
         FIXED_PRINCIPAL,
         experience_id,
-        SearchRequest(query=query.query, top_k=20),
+        SearchRequest(query=query.query, maxResults=20),
         limits=SearchLimits(candidate_depth=1),
     )
 
-    assert len(one.hits) == 1
-    assert 1 <= len(shallow.hits) <= 2
+    assert len(one.results) == 1
+    assert 1 <= len(shallow.results) <= 2
 
 
 async def test_an_empty_experience_gives_no_hits(db: None, fakes: None) -> None:
@@ -129,7 +133,7 @@ async def test_an_empty_experience_gives_no_hits(db: None, fakes: None) -> None:
         FIXED_PRINCIPAL, experience_id, SearchRequest(query="anything")
     )
 
-    assert result.hits == []
+    assert result.results == []
 
 
 async def test_a_deleted_or_unknown_experience_cannot_be_searched(
@@ -145,10 +149,10 @@ async def test_a_deleted_or_unknown_experience_cannot_be_searched(
             )
 
 
-@pytest.mark.parametrize("top_k", [0, 21])
-def test_top_k_stays_within_its_limits(top_k: int) -> None:
-    with pytest.raises(ValueError, match="top_k"):
-        SearchRequest(query="rent", top_k=top_k)
+@pytest.mark.parametrize("max_results", [0, 21])
+def test_max_results_stays_within_its_limits(max_results: int) -> None:
+    with pytest.raises(ValueError, match="maxResults"):
+        SearchRequest(query="rent", maxResults=max_results)
 
 
 async def test_the_real_parser_embedder_and_reranker_work_on_all_four_samples(
@@ -176,29 +180,31 @@ async def test_the_real_parser_embedder_and_reranker_work_on_all_four_samples(
             FIXED_PRINCIPAL, experience_id, page_size=10, page_token=None
         )
         everything = await search_experience(
-            FIXED_PRINCIPAL, experience_id, SearchRequest(query="dollars", top_k=20)
+            FIXED_PRINCIPAL,
+            experience_id,
+            SearchRequest(query="dollars", maxResults=20),
         )
         rent = await search_experience(
             FIXED_PRINCIPAL,
             experience_id,
-            SearchRequest(query="How much is the monthly rent?", top_k=3),
+            SearchRequest(query="How much is the monthly rent?", maxResults=3),
         )
         salary = await search_experience(
             FIXED_PRINCIPAL,
             experience_id,
-            SearchRequest(query="annual salary of the applicant", top_k=3),
+            SearchRequest(query="annual salary of the applicant", maxResults=3),
         )
         net_pay = await search_experience(
             FIXED_PRINCIPAL,
             experience_id,
-            SearchRequest(query="net pay for the period", top_k=3),
+            SearchRequest(query="net pay for the period", maxResults=3),
         )
     finally:
         service_runtime.set_runtime(None)
 
     assert real.embedder.model_name == retrieval.embedder
-    assert {item.status for item in listed.items} == {"ready"}
-    assert len(listed.items) == 4
+    assert {item.state for item in listed.results} == {"READY"}
+    assert len(listed.results) == 4
     assert len(profiler.texts) == 4
     assert all(
         count_tokens(
@@ -207,13 +213,13 @@ async def test_the_real_parser_embedder_and_reranker_work_on_all_four_samples(
             max_tokens=retrieval.max_chunk_tokens,
         )
         <= retrieval.max_chunk_tokens
-        for hit in everything.hits
+        for hit in everything.results
     )
-    assert (rent.hits[0].item_title, "1,450 dollars" in rent.hits[0].text) == (
+    assert (rent.results[0].item_title, "1,450 dollars" in rent.results[0].text) == (
         "lease.md",
         True,
     )
-    assert salary.hits[0].item_title == "letter.docx"
-    assert net_pay.hits[0].item_title == "pay-stub.pdf"
-    assert net_pay.hits[0].locator.pages == [1]
-    assert net_pay.hits[0].locator.items[0].box is not None
+    assert salary.results[0].item_title == "letter.docx"
+    assert net_pay.results[0].item_title == "pay-stub.pdf"
+    assert net_pay.results[0].locator.pages == [1]
+    assert net_pay.results[0].locator.items[0].box is not None

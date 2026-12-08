@@ -57,8 +57,8 @@ class ParseError(Exception):
         """Record why the parse failed.
 
         Args:
-            code: One of ``unsupported_type``, ``too_large``, ``too_many_pages``,
-                ``unreadable`` or ``models_missing``.
+            code: One of ``UNSUPPORTED_TYPE``, ``TOO_LARGE``, ``TOO_MANY_PAGES``,
+                ``UNREADABLE`` or ``MODELS_MISSING``.
             detail: One sentence a person can act on.
         """
         super().__init__(detail)
@@ -71,12 +71,12 @@ def file_type(filename: str) -> FileType:
 
     Raises:
         ParseError: The extension is not one of ``.pdf``, ``.docx``, ``.md``,
-            ``.markdown`` and ``.txt``. Code ``unsupported_type``.
+            ``.markdown`` and ``.txt``. Code ``UNSUPPORTED_TYPE``.
     """
     suffix = PurePath(filename).suffix.lower()
     if suffix not in SUFFIXES:
         raise ParseError(
-            "unsupported_type",
+            "UNSUPPORTED_TYPE",
             "The file is not a PDF, DOCX, Markdown or text file. "
             f"Its name ends in `{suffix or 'no extension'}`.",
         )
@@ -110,13 +110,13 @@ def parse(
         the page and rectangle of each.
 
     Raises:
-        ParseError: With code ``unsupported_type``, ``too_large``,
-            ``too_many_pages``, ``unreadable`` or ``models_missing``.
+        ParseError: With code ``UNSUPPORTED_TYPE``, ``TOO_LARGE``,
+            ``TOO_MANY_PAGES``, ``UNREADABLE`` or ``MODELS_MISSING``.
     """
     kind = file_type(filename)
     if len(data) > max_bytes:
         raise ParseError(
-            "too_large",
+            "TOO_LARGE",
             f"The file is {len(data)} bytes. The limit is {max_bytes} bytes.",
         )
     source = DocumentStream(
@@ -131,18 +131,18 @@ def parse(
             )
     except LocalEntryNotFoundError as error:
         raise ParseError(
-            "models_missing",
+            "MODELS_MISSING",
             "The models that read a PDF are not available on the server.",
         ) from error
     except ConversionError as error:
         # Docling reports its page limit only in the message of this error.
         if "max_num_pages" in str(error):
             raise ParseError(
-                "too_many_pages",
+                "TOO_MANY_PAGES",
                 f"The document has more than {max_pages} pages.",
             ) from error
         raise ParseError(
-            "unreadable", "The file could not be read as the type its name gives."
+            "UNREADABLE", "The file could not be read as the type its name gives."
         ) from error
     return result.document
 
@@ -186,7 +186,7 @@ def item_position(item: object) -> ItemPosition:
         )
     label = getattr(item, "label", "")
     return ItemPosition(
-        ref=str(getattr(item, "self_ref", "")),
+        reference=str(getattr(item, "self_ref", "")),
         label=str(getattr(label, "value", label)),
         page=page,
         box=box,

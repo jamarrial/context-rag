@@ -4,21 +4,23 @@ from uuid import UUID
 
 from pydantic import Field
 
-from app.domain.base import ApiModel
+from app.domain.base import ApiModel, ApiRequest
 from app.domain.limits import SEARCH_LIMITS
 from app.domain.locator import ChunkLocator
 
 
-class SearchRequest(ApiModel):
+class SearchRequest(ApiRequest):
     """What to look for in one experience."""
 
     query: str = Field(min_length=1, max_length=2000)
     """What to find, phrased like the evidence it should match."""
 
-    top_k: int = Field(
-        default=SEARCH_LIMITS.default_top_k, ge=1, le=SEARCH_LIMITS.max_top_k
+    max_results: int = Field(
+        default=SEARCH_LIMITS.default_max_results,
+        ge=1,
+        le=SEARCH_LIMITS.max_results_limit,
     )
-    """How many chunks to return."""
+    """The most chunks to return."""
 
 
 class SearchHit(ApiModel):
@@ -40,7 +42,7 @@ class SearchHit(ApiModel):
     """Where the chunk came from in the document."""
 
     rerank_score: float
-    """How well the chunk answers the query, by the reranking model. Hits are ordered by it, highest first."""
+    """How well the chunk answers the query, by the reranking model. Results are ordered by it, highest first."""
 
     fused_score: float
     """The chunk's reciprocal-rank-fusion score over the two candidate lists."""
@@ -55,5 +57,5 @@ class SearchHit(ApiModel):
 class SearchResult(ApiModel):
     """The chunks a search found, best first."""
 
-    hits: list[SearchHit]
-    """At most `top_k` chunks. Empty when the experience has no searchable text."""
+    results: list[SearchHit]
+    """At most `maxResults` chunks. Empty when the experience has no searchable text."""

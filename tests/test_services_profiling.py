@@ -20,7 +20,7 @@ FACTS = UploadFacts(
 def model_part(**changes: Any) -> ModelProfile:
     return ModelProfile.model_validate(
         {
-            "doc_kind": "statement",
+            "document_kind": "STATEMENT",
             "language": "en",
             "summary": "A pay statement. It states gross and net pay.",
             **changes,
@@ -41,7 +41,7 @@ def claim(name: str, quote: str, value: str | None = None) -> dict[str, str]:
     return {
         "name": name,
         "value": value if value is not None else quote.split()[-1],
-        "value_type": "text",
+        "value_type": "TEXT",
         "quote": quote,
     }
 
@@ -49,24 +49,28 @@ def claim(name: str, quote: str, value: str | None = None) -> dict[str, str]:
 def test_a_pdf_gives_pages_sections_and_file_facts_without_a_model() -> None:
     document = parse(samples.pdf_bytes(), "pay-stub.pdf", **LIMITS)
 
-    profile = derive_profile(document, FACTS, text_chars_total=250, text_chars_sent=10)
+    profile = derive_profile(
+        document, FACTS, text_character_count=250, sent_character_count=10
+    )
 
-    assert profile.layer == "instance"
+    assert profile.layer == "INSTANCE"
     assert profile.page_count == 2
     assert (profile.media_type, profile.size_bytes) == ("application/pdf", 1285)
     assert [
         (section.heading, section.page_start, section.page_end)
         for section in profile.sections
     ] == [("Pay Statement", 1, 2), ("Year to Date", 2, 2)]
-    assert (profile.text_chars_total, profile.text_chars_sent) == (250, 10)
-    assert profile.doc_kind is None
+    assert (profile.text_character_count, profile.sent_character_count) == (250, 10)
+    assert profile.document_kind is None
     assert profile.profiled_by is None
 
 
 def test_a_docx_gives_its_table_columns_and_no_pages() -> None:
     document = parse(samples.docx_bytes(), "letter.docx", **LIMITS)
 
-    profile = derive_profile(document, FACTS, text_chars_total=0, text_chars_sent=0)
+    profile = derive_profile(
+        document, FACTS, text_character_count=0, sent_character_count=0
+    )
 
     assert profile.page_count == 0
     assert [(table.columns, table.rows, table.page) for table in profile.tables] == [
@@ -83,7 +87,7 @@ async def test_a_title_in_the_parse_wins_over_a_models_title() -> None:
     )
 
     assert result.profile.title == "Lease Agreement"
-    assert result.profile.title_source == "parse"
+    assert result.profile.title_source == "PARSE"
 
 
 async def test_a_models_title_is_used_only_when_the_parse_has_none() -> None:
@@ -96,9 +100,9 @@ async def test_a_models_title_is_used_only_when_the_parse_has_none() -> None:
 
     assert (with_title.profile.title, with_title.profile.title_source) == (
         "Utility bill",
-        "model",
+        "MODEL",
     )
-    assert (without.profile.title, without.profile.title_source) == (None, "none")
+    assert (without.profile.title, without.profile.title_source) == (None, "NONE")
 
 
 async def test_key_fields_keep_only_the_places_code_finds() -> None:
@@ -131,16 +135,16 @@ async def test_a_failed_model_call_leaves_the_derived_part_and_asks_for_review()
     document = parse(samples.pdf_bytes(), "pay-stub.pdf", **LIMITS)
 
     async def call(text: str) -> ModelAnswer[ModelProfile]:
-        raise ModelCallError("invalid_output", "no valid answer")
+        raise ModelCallError("INVALID_OUTPUT", "no valid answer")
 
     result = await build_profile(document, FACTS, call=call)
 
     assert result.needs_review is True
     assert result.raw is None
-    assert result.profile.profile_error == "invalid_output"
+    assert result.profile.profile_error == "INVALID_OUTPUT"
     assert result.profile.page_count == 2
     assert result.profile.sections
-    assert result.profile.doc_kind is None
+    assert result.profile.document_kind is None
     assert result.profile.key_fields == []
 
 
@@ -156,8 +160,8 @@ async def test_the_model_is_sent_no_more_than_the_text_budget() -> None:
     )
 
     assert len(seen[0]) == 40
-    assert result.profile.text_chars_sent == 40
-    assert result.profile.text_chars_total > 40
+    assert result.profile.sent_character_count == 40
+    assert result.profile.text_character_count > 40
 
 
 async def test_a_value_that_is_not_in_its_quote_drops_the_field() -> None:

@@ -27,8 +27,8 @@ class ModelCallError(Exception):
         """Record why the call failed.
 
         Args:
-            code: ``invalid_output`` when every answer failed validation, or
-                ``provider_error`` when no provider could be reached or
+            code: ``INVALID_OUTPUT`` when every answer failed validation, or
+                ``PROVIDER_ERROR`` when no provider could be reached or
                 accepted the request.
             detail: One sentence for a log. It holds no part of the prompt.
         """
@@ -97,12 +97,12 @@ async def run_typed[T: BaseModel](
             )
         except UnexpectedModelBehavior as error:
             raise ModelCallError(
-                "invalid_output",
+                "INVALID_OUTPUT",
                 f"The model behind `{alias}` gave no valid answer: {error}",
             ) from error
         except (AgentRunError, UserError, ExceptionGroup, TimeoutError) as error:
             raise ModelCallError(
-                "provider_error",
+                "PROVIDER_ERROR",
                 f"The call for `{alias}` failed ({type(error).__name__}).",
             ) from error
         output: T = result.output

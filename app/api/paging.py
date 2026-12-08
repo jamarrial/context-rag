@@ -4,16 +4,25 @@ from typing import Annotated
 
 from fastapi import Query
 
-PageSize = Annotated[
+MaxPageSize = Annotated[
     int,
-    Query(ge=1, le=100, description="How many to return on one page."),
+    Query(
+        alias="maxPageSize",
+        ge=0,
+        description=(
+            "The most results to return on one page. A page may hold fewer. "
+            "Leave it out, or send 0, for 20. A number over 100 is read as 100."
+        ),
+    ),
 ]
 PageToken = Annotated[
     str | None,
     Query(
+        alias="pageToken",
         description=(
-            "The `next_page_token` of the previous page. Leave it out for the "
-            "first page."
-        )
+            "The `nextPageToken` of the previous page. Leave it out for the "
+            "first page. A token stops working an hour after it was made, and "
+            "when the application restarts."
+        ),
     ),
 ]

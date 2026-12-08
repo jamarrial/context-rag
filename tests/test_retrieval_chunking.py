@@ -18,7 +18,7 @@ def test_each_chunk_has_two_texts_a_hash_and_a_place() -> None:
     assert rent.text.startswith("The monthly rent")
     assert rent.embedded_text.startswith("Lease Agreement\nRent\n")
     assert rent.locator.headings == ["Lease Agreement", "Rent"]
-    assert [item.ref for item in rent.locator.items] == ["#/texts/3"]
+    assert [item.reference for item in rent.locator.items] == ["#/texts/3"]
     assert rent.locator.pages == []
     assert len(rent.content_hash) == 64
     assert len({chunk.content_hash for chunk in chunks}) == len(chunks)

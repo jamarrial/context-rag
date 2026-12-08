@@ -30,17 +30,22 @@ def test_words_that_occur_once_give_one_place_with_the_parse_position() -> None:
 
     assert len(places) == 1
     place = places[0]
-    assert place.matched_by == "exact"
+    assert place.matched_by == "EXACT"
     assert place.item.page == 1
     assert place.item.box is not None
-    assert text_at(pdf(), place.item.ref)[place.char_start : place.char_end] == quote
+    assert (
+        text_at(pdf(), place.item.reference)[
+            place.character_start : place.character_end
+        ]
+        == quote
+    )
 
 
 def test_words_that_occur_twice_give_both_places_in_reading_order() -> None:
     places = locate_quote(pdf(), "Pay date: 3 October 2026")
 
     assert [place.item.page for place in places] == [1, 2]
-    assert {place.matched_by for place in places} == {"exact"}
+    assert {place.matched_by for place in places} == {"EXACT"}
 
 
 def test_words_that_do_not_occur_give_no_place() -> None:
@@ -54,15 +59,17 @@ def test_a_quote_that_differs_in_case_and_punctuation_matches_normalized() -> No
 
     assert len(places) == 1
     place = places[0]
-    assert place.matched_by == "normalized"
-    found = text_at(pdf(), place.item.ref)[place.char_start : place.char_end]
+    assert place.matched_by == "NORMALIZED"
+    found = text_at(pdf(), place.item.reference)[
+        place.character_start : place.character_end
+    ]
     assert found == "Net pay for the period was 3,310.42 dollars"
 
 
 def test_an_exact_match_is_never_mixed_with_a_normalized_one() -> None:
     places = locate_quote(docx(), "Compensation")
 
-    assert [place.matched_by for place in places] == ["exact"]
+    assert [place.matched_by for place in places] == ["EXACT"]
 
 
 def test_a_quote_in_a_table_cell_gives_its_row_and_column() -> None:
@@ -83,8 +90,8 @@ def test_a_file_without_pages_still_gives_the_element_and_the_span() -> None:
     assert len(places) == 1
     assert places[0].item.page is None
     assert places[0].item.box is None
-    assert places[0].item.ref.startswith("#/texts/")
-    assert places[0].char_end - places[0].char_start == len("86.40 dollars")
+    assert places[0].item.reference.startswith("#/texts/")
+    assert places[0].character_end - places[0].character_start == len("86.40 dollars")
 
 
 def test_a_quote_that_runs_across_two_elements_is_not_found() -> None:

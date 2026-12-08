@@ -18,7 +18,7 @@ async def startup() -> None:
     if interrupted:
         logger.warning(
             "%d operations were unfinished when the application last stopped. "
-            "They are marked failed with the code `interrupted`.",
+            "They are marked failed with the code `INTERRUPTED`.",
             interrupted,
         )
 

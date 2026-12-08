@@ -1,13 +1,36 @@
-"""Opaque page tokens for lists that are read newest first."""
+"""Opaque page tokens for lists that are read newest first.
 
-import base64
-import binascii
+A token is encrypted, so a caller cannot read or build one, and it stops
+working after a set time. The key is made when the process starts: a token
+from one run of the application is not accepted by the next.
+"""
+
 from datetime import datetime
 from uuid import UUID
 
+from cryptography.fernet import Fernet, InvalidToken
 from pydantic import BaseModel, ConfigDict
 
 from app.domain.errors import RefusedError
+from app.domain.limits import PAGING_LIMITS
+
+_fernet = Fernet(Fernet.generate_key())
+
+
+def reset_key() -> None:
+    """Replace the key. Every token made before stops working."""
+    global _fernet
+    _fernet = Fernet(Fernet.generate_key())
+
+
+def page_size(max_page_size: int | None) -> int:
+    """Return how many results a page holds for the size a caller asked for.
+
+    No size, or zero, gives the default. A size over the limit gives the limit.
+    """
+    if not max_page_size:
+        return PAGING_LIMITS.default_page_size
+    return min(max_page_size, PAGING_LIMITS.max_page_size)
 
 
 class Cursor(BaseModel):
@@ -15,30 +38,33 @@ class Cursor(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    created_at: datetime
+    create_time: datetime
     id: UUID
 
     def encode(self) -> str:
-        """Return the cursor as a token that is safe in a URL."""
-        raw = f"{self.created_at.isoformat()}|{self.id}".encode()
-        return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+        """Return the cursor as an encrypted token that is safe in a URL."""
+        raw = f"{self.create_time.isoformat()}|{self.id}".encode()
+        return _fernet.encrypt(raw).decode()
 
     @classmethod
-    def decode(cls, token: str) -> "Cursor":
+    def decode(cls, token: str, *, ttl_s: int = PAGING_LIMITS.token_ttl_s) -> "Cursor":
         """Read a token made by ``encode``.
 
+        Args:
+            token: The token a caller sent.
+            ttl_s: How many seconds old the token may be.
+
         Raises:
-            RefusedError: The token was not made by this application. Code
-                ``invalid_page_token``.
+            RefusedError: The token was not made by this process, was altered,
+                or is too old. Code ``INVALID_PAGE_TOKEN``.
         """
         try:
-            padded = token + "=" * (-len(token) % 4)
-            created_at, _, row_id = (
-                base64.urlsafe_b64decode(padded).decode().partition("|")
-            )
-            return cls(created_at=datetime.fromisoformat(created_at), id=UUID(row_id))
-        except (ValueError, binascii.Error, UnicodeDecodeError):
+            raw = _fernet.decrypt(token, ttl=ttl_s).decode()
+            create_time, _, row_id = raw.partition("|")
+            return cls(create_time=datetime.fromisoformat(create_time), id=UUID(row_id))
+        except (InvalidToken, ValueError, TypeError):
             raise RefusedError(
-                "invalid_page_token",
-                "The page token is not one this API returned.",
+                "INVALID_PAGE_TOKEN",
+                "The page token is not one this API returned, or it is more than "
+                "an hour old. Start again from the first page.",
             ) from None

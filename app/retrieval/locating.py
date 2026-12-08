@@ -92,8 +92,8 @@ def locate_quote(document: DoclingDocument, quote: str) -> list[QuotePlace]:
     if not quote:
         return []
     passes: tuple[
-        tuple[Literal["exact", "normalized"], Callable[[str, str], list[_Span]]], ...
-    ] = (("exact", _exact_spans), ("normalized", _normalized_spans))
+        tuple[Literal["EXACT", "NORMALIZED"], Callable[[str, str], list[_Span]]], ...
+    ] = (("EXACT", _exact_spans), ("NORMALIZED", _normalized_spans))
     for matched_by, spans_of in passes:
         places: list[QuotePlace] = []
         for item in document.texts:
@@ -102,8 +102,8 @@ def locate_quote(document: DoclingDocument, quote: str) -> list[QuotePlace]:
                 places.append(
                     QuotePlace(
                         item=position,
-                        char_start=start,
-                        char_end=end,
+                        character_start=start,
+                        character_end=end,
                         matched_by=matched_by,
                     )
                 )
@@ -114,8 +114,8 @@ def locate_quote(document: DoclingDocument, quote: str) -> list[QuotePlace]:
                     places.append(
                         QuotePlace(
                             item=position,
-                            char_start=start,
-                            char_end=end,
+                            character_start=start,
+                            character_end=end,
                             row=cell.start_row_offset_idx,
                             column=cell.start_col_offset_idx,
                             matched_by=matched_by,

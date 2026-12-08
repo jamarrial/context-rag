@@ -23,6 +23,7 @@ dependencies = [
     "python-dotenv>=1.2.4",
     "huggingface-hub>=2.5.0",
     "fastmcp>=4.2.6",
+    "cryptography>=50.0.2",
 ]
 
 [dependency-groups]

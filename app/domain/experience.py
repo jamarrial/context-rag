@@ -5,38 +5,40 @@ from uuid import UUID
 
 from pydantic import Field
 
-from app.domain.base import ApiModel
-from app.domain.states import ExperienceStatus
+from app.domain.base import ApiModel, ApiRequest
 
 
-class ExperienceCreate(ApiModel):
+class ExperienceCreate(ApiRequest):
     """What a caller gives to create an experience."""
 
     experience_type: str = Field(min_length=1, max_length=100, pattern=r"^[a-z0-9_-]+$")
-    """The kind of instance, such as `loan_application`. Lowercase letters, digits, `_` and `-`. It decides which rules apply."""
+    """The sort of instance this is, such as `loan_application`. Lowercase letters, digits, `_` and `-`. It decides which rules apply."""
 
 
 class Experience(ApiModel):
-    """One instance and where it is in its life."""
+    """One instance, and whether it has been deleted."""
 
     id: UUID
     """The id every other route takes in its path to name this experience."""
 
     experience_type: str
-    """The kind of instance. It decides which rules apply."""
+    """The sort of instance this is. It decides which rules apply."""
 
-    status: ExperienceStatus
-    """Always `active` in a response. A deleted experience is not returned by any route."""
+    deleted: bool
+    """True once the experience has been deleted. A deleted experience can be read and restored, and nothing else can be done with it."""
 
-    created_at: datetime
+    create_time: datetime
     """When the experience was created."""
+
+    delete_time: datetime | None
+    """When the experience was deleted. `null` while `deleted` is false."""
 
 
 class ExperiencePage(ApiModel):
     """One page of experiences, newest first."""
 
-    experiences: list[Experience]
+    results: list[Experience]
     """The experiences on this page."""
 
     next_page_token: str | None = None
-    """Pass this as `page_token` to get the next page. `null` on the last page."""
+    """Send this as `pageToken` to get the next page. `null` on the last page."""

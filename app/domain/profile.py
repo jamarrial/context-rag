@@ -6,45 +6,45 @@ gives: no layer, no sections, no tables, no page and no position.
 """
 
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domain.base import ApiModel
+from app.domain.base import AS_STRING, ApiModel
 from app.domain.locator import QuotePlace
 
-PROFILE_SCHEMA_VERSION = 1
+PROFILE_SCHEMA_VERSION = 2
 
 
-class DocKind(StrEnum):
+class DocumentKind(StrEnum):
     """What kind of document an item is."""
 
-    FORM = "form"
-    STATEMENT = "statement"
-    LETTER = "letter"
-    CONTRACT = "contract"
-    CERTIFICATE = "certificate"
-    REPORT = "report"
-    OTHER = "other"
+    FORM = "FORM"
+    STATEMENT = "STATEMENT"
+    LETTER = "LETTER"
+    CONTRACT = "CONTRACT"
+    CERTIFICATE = "CERTIFICATE"
+    REPORT = "REPORT"
+    OTHER = "OTHER"
 
 
 class ValueType(StrEnum):
     """What kind of value a key field holds."""
 
-    TEXT = "text"
-    DATE = "date"
-    AMOUNT = "amount"
-    NUMBER = "number"
-    IDENTIFIER = "identifier"
+    TEXT = "TEXT"
+    DATE = "DATE"
+    AMOUNT = "AMOUNT"
+    NUMBER = "NUMBER"
+    IDENTIFIER = "IDENTIFIER"
 
 
 class Sensitivity(StrEnum):
     """A kind of sensitive content a document holds."""
 
-    PERSONAL_DATA = "personal_data"
-    FINANCIAL = "financial"
-    HEALTH = "health"
-    GOVERNMENT_ID = "government_id"
+    PERSONAL_DATA = "PERSONAL_DATA"
+    FINANCIAL = "FINANCIAL"
+    HEALTH = "HEALTH"
+    GOVERNMENT_ID = "GOVERNMENT_ID"
 
 
 class KeyFieldClaim(BaseModel):
@@ -70,7 +70,7 @@ class ModelProfile(BaseModel):
 
     model_config = ConfigDict(use_attribute_docstrings=True)
 
-    doc_kind: DocKind
+    document_kind: DocumentKind
     """What kind of document this is."""
 
     language: str = Field(min_length=2, max_length=35)
@@ -98,7 +98,7 @@ class Section(ApiModel):
     heading: str
     """The heading's text."""
 
-    ref: str
+    reference: str
     """The heading's address inside the stored parse."""
 
     page_start: int | None = None
@@ -111,7 +111,7 @@ class Section(ApiModel):
 class TableSummary(ApiModel):
     """One table of a document, read from its parse."""
 
-    ref: str
+    reference: str
     """The table's address inside the stored parse."""
 
     columns: list[str]
@@ -133,8 +133,8 @@ class KeyField(ApiModel):
     value: str
     """The value as the document writes it."""
 
-    value_type: ValueType
-    """What kind of value it is."""
+    value_type: Annotated[ValueType, AS_STRING]
+    """What the value is: `TEXT`, `DATE`, `AMOUNT`, `NUMBER` or `IDENTIFIER`."""
 
     quote: str
     """The words a model read the value from."""
@@ -152,8 +152,8 @@ class DocumentProfile(ApiModel):
     schema_version: int = PROFILE_SCHEMA_VERSION
     """The version of this profile's shape."""
 
-    layer: Literal["instance"] = "instance"
-    """Which layer the document belongs to. Set from the route it was uploaded through."""
+    layer: Annotated[Literal["INSTANCE"], AS_STRING] = "INSTANCE"
+    """Which layer the document belongs to. Always `INSTANCE`: it is set from the route the file was uploaded through."""
 
     media_type: str
     """The media type of the uploaded file."""
@@ -170,8 +170,8 @@ class DocumentProfile(ApiModel):
     title: str | None
     """The document's title."""
 
-    title_source: Literal["parse", "model", "none"]
-    """Where the title came from: the parse's title element, a model's suggestion, or nowhere."""
+    title_source: Annotated[Literal["PARSE", "MODEL", "NONE"], AS_STRING]
+    """Where the title came from: `PARSE` for the file's own title element, `MODEL` for a model's suggestion, `NONE` when there is no title."""
 
     sections: list[Section]
     """The document's headings in reading order, read from the parse."""
@@ -179,14 +179,14 @@ class DocumentProfile(ApiModel):
     tables: list[TableSummary]
     """The document's tables, read from the parse."""
 
-    text_chars_total: int
+    text_character_count: int
     """How many characters of text the document has."""
 
-    text_chars_sent: int
+    sent_character_count: int
     """How many of those characters were sent to the profiling model."""
 
-    doc_kind: DocKind | None = None
-    """What kind of document a model took it for. `null` when profiling failed."""
+    document_kind: Annotated[DocumentKind, AS_STRING] | None = None
+    """What a model took the document for: `FORM`, `STATEMENT`, `LETTER`, `CONTRACT`, `CERTIFICATE`, `REPORT` or `OTHER`. `null` when profiling failed."""
 
     language: str | None = None
     """The main language a model found. `null` when profiling failed."""
@@ -197,8 +197,8 @@ class DocumentProfile(ApiModel):
     key_fields_dropped: int = 0
     """How many facts a model named that code could not confirm: the words are not in the parse, the value is not in the words, or the words occur at too many places to identify one."""
 
-    sensitivity: list[Sensitivity] = Field(default_factory=list)
-    """The kinds of sensitive content a model found."""
+    sensitivity: list[Annotated[Sensitivity, AS_STRING]] = Field(default_factory=list)
+    """The sensitive content a model found: any of `PERSONAL_DATA`, `FINANCIAL`, `HEALTH` and `GOVERNMENT_ID`."""
 
     summary: str | None = None
     """A model's two-sentence summary. `null` when profiling failed."""
@@ -209,5 +209,7 @@ class DocumentProfile(ApiModel):
     profiled_by: str | None = None
     """The model that answered. `null` when profiling failed."""
 
-    profile_error: Literal["invalid_output", "provider_error"] | None = None
-    """Why profiling failed: the model gave no valid answer, or no provider could be reached. `null` when it worked."""
+    profile_error: (
+        Annotated[Literal["INVALID_OUTPUT", "PROVIDER_ERROR"], AS_STRING] | None
+    ) = None
+    """Why profiling failed: `INVALID_OUTPUT` when the model gave no valid answer, `PROVIDER_ERROR` when no provider could be reached. `null` when it worked."""

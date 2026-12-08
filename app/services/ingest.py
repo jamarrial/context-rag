@@ -19,7 +19,7 @@ from app.db.models import InstanceChunk, InstanceItem
 from app.db.models import Operation as OperationRow
 from app.domain.limits import INGEST_LIMITS, IngestLimits
 from app.domain.profile import PROFILE_SCHEMA_VERSION
-from app.domain.states import ItemStatus, OperationErrorCode, OperationStatus
+from app.domain.states import ItemState, OperationErrorCode, OperationState
 from app.retrieval.chunking import Chunk, chunk_document, chunker_settings
 from app.retrieval.parsing import ParseError, dump_parse, parse
 from app.services.profiling import ProfileResult, UploadFacts, build_profile
@@ -30,13 +30,13 @@ logger = logging.getLogger(__name__)
 
 
 class IngestError(Exception):
-    """An ingest cannot finish. ``code`` and ``detail`` go on its operation."""
+    """An ingest cannot finish. ``code`` and ``message`` go on its operation."""
 
-    def __init__(self, code: OperationErrorCode, detail: str) -> None:
+    def __init__(self, code: OperationErrorCode, message: str) -> None:
         """Record why the ingest stopped, in words for the caller."""
-        super().__init__(detail)
+        super().__init__(message)
         self.code = code
-        self.detail = detail
+        self.message = message
 
 
 class _ItemGoneError(Exception):
@@ -47,7 +47,7 @@ async def _start(operation_id: UUID) -> InstanceItem | None:
     """Mark the operation running and return the item it works on."""
     async with session_factory()() as session:
         operation = await session.get(OperationRow, operation_id)
-        if operation is None or operation.status != OperationStatus.PENDING:
+        if operation is None or operation.state != OperationState.PENDING:
             return None
         item = (
             await session.get(InstanceItem, operation.item_id)
@@ -56,27 +56,27 @@ async def _start(operation_id: UUID) -> InstanceItem | None:
         )
         if item is None:
             return None
-        operation.status = OperationStatus.RUNNING
-        operation.started_at = repositories.now()
+        operation.state = OperationState.RUNNING
+        operation.start_time = repositories.now()
         await session.commit()
         return item
 
 
 async def _fail(
-    operation_id: UUID, item_id: UUID, code: OperationErrorCode, detail: str
+    operation_id: UUID, item_id: UUID, code: OperationErrorCode, message: str
 ) -> None:
     """Record a failure, unless the operation has already been closed."""
     async with session_factory()() as session:
         item = await repositories.item_for_update(session, item_id)
         operation = await session.get(OperationRow, operation_id)
-        if operation is None or operation.status != OperationStatus.RUNNING:
+        if operation is None or operation.state != OperationState.RUNNING:
             return
-        operation.status = OperationStatus.FAILED
+        operation.state = OperationState.FAILED
         operation.error_code = code
-        operation.error_detail = detail
-        operation.finished_at = repositories.now()
+        operation.error_message = message
+        operation.end_time = repositories.now()
         if item is not None:
-            item.status = ItemStatus.FAILED
+            item.state = ItemState.FAILED
         await session.commit()
 
 
@@ -115,7 +115,7 @@ async def _store(
         if item is None:
             raise _ItemGoneError
         operation = await session.get(OperationRow, operation_id)
-        if operation is None or operation.status != OperationStatus.RUNNING:
+        if operation is None or operation.state != OperationState.RUNNING:
             return
         await repositories.delete_chunks(session, item.org_id, item_id)
         session.add_all(
@@ -124,7 +124,7 @@ async def _store(
                 experience_id=item.experience_id,
                 org_id=item.org_id,
                 position=chunk.position,
-                locator=chunk.locator.model_dump(mode="json"),
+                locator=chunk.locator.model_dump(mode="json", by_alias=False),
                 text=chunk.text,
                 embedded_text=chunk.embedded_text,
                 content_hash=chunk.content_hash,
@@ -135,13 +135,14 @@ async def _store(
             )
             for chunk, vector in zip(chunks, vectors, strict=True)
         )
-        item.profile = profiled.profile.model_dump(mode="json")
+        # Stored under Python's field names, whatever the API calls them.
+        item.profile = profiled.profile.model_dump(mode="json", by_alias=False)
         item.profile_raw = profiled.raw
         item.profile_schema_version = PROFILE_SCHEMA_VERSION
         item.needs_review = profiled.needs_review
-        item.status = ItemStatus.READY
-        operation.status = OperationStatus.SUCCEEDED
-        operation.finished_at = repositories.now()
+        item.state = ItemState.READY
+        operation.state = OperationState.SUCCEEDED
+        operation.end_time = repositories.now()
         await session.commit()
 
 
@@ -238,7 +239,7 @@ async def run_ingest(
         except _ItemGoneError:
             await _remove_orphaned_files(item.content_hash)
         except IngestError as error:
-            await _fail(operation_id, item.id, error.code, error.detail)
+            await _fail(operation_id, item.id, error.code, error.message)
         except Exception:
             logger.exception("Ingest operation %s failed", operation_id)
             await _fail(

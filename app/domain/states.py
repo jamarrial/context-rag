@@ -1,59 +1,62 @@
-"""The fixed sets of values that tables and API models share."""
+"""The fixed sets of values that tables and API models share.
+
+Inside the code each set is an enum. In the API a field that holds one is a
+string whose description lists the values, so a value added later does not
+break a client that was generated from an older description.
+"""
 
 from enum import StrEnum
 
 
-class ExperienceStatus(StrEnum):
-    """Where an experience is in its life."""
-
-    ACTIVE = "active"
-    DELETED = "deleted"
-
-
-class ItemKind(StrEnum):
+class ItemType(StrEnum):
     """What an item of an experience is."""
 
-    DOCUMENT = "document"
-    TABLE = "table"
+    DOCUMENT = "DOCUMENT"
+    TABLE = "TABLE"
 
 
-class ItemStatus(StrEnum):
+class ItemState(StrEnum):
     """How far an item's ingest has come."""
 
-    PENDING = "pending"
-    READY = "ready"
-    FAILED = "failed"
+    PENDING = "PENDING"
+    READY = "READY"
+    FAILED = "FAILED"
 
 
-class OperationKind(StrEnum):
+class OperationType(StrEnum):
     """What a long-running operation does."""
 
-    INGEST = "ingest"
+    INGEST = "INGEST"
 
 
-class OperationStatus(StrEnum):
+class OperationState(StrEnum):
     """The state of a long-running operation."""
 
-    PENDING = "pending"
-    RUNNING = "running"
-    SUCCEEDED = "succeeded"
-    FAILED = "failed"
+    PENDING = "PENDING"
+    RUNNING = "RUNNING"
+    SUCCEEDED = "SUCCEEDED"
+    FAILED = "FAILED"
 
 
 class OperationErrorCode(StrEnum):
     """Why an operation failed."""
 
-    UNSUPPORTED_TYPE = "unsupported_type"
-    TOO_LARGE = "too_large"
-    TOO_MANY_PAGES = "too_many_pages"
-    UNREADABLE = "unreadable"
-    MODELS_MISSING = "models_missing"
-    NO_TEXT = "no_text"
-    EMBEDDING_FAILED = "embedding_failed"
-    INTERRUPTED = "interrupted"
-    INTERNAL_ERROR = "internal_error"
+    UNSUPPORTED_TYPE = "UNSUPPORTED_TYPE"
+    TOO_LARGE = "TOO_LARGE"
+    TOO_MANY_PAGES = "TOO_MANY_PAGES"
+    UNREADABLE = "UNREADABLE"
+    MODELS_MISSING = "MODELS_MISSING"
+    NO_TEXT = "NO_TEXT"
+    EMBEDDING_FAILED = "EMBEDDING_FAILED"
+    INTERRUPTED = "INTERRUPTED"
+    INTERNAL_ERROR = "INTERNAL_ERROR"
 
 
-def values(kind: type[StrEnum]) -> str:
-    """Return the members of ``kind`` as a quoted SQL list, for a check constraint."""
-    return ", ".join(f"'{member.value}'" for member in kind)
+def values(members: type[StrEnum]) -> str:
+    """Return the members of an enum as a quoted SQL list, for a check constraint."""
+    return ", ".join(f"'{member.value}'" for member in members)
+
+
+def listed(members: type[StrEnum]) -> str:
+    """Return the members of an enum as they are written in a description."""
+    return ", ".join(f"`{member.value}`" for member in members)

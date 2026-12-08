@@ -721,6 +721,7 @@ version = "0.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "alembic" },
+    { name = "cryptography" },
     { name = "docling" },
     { name = "fastapi", extra = ["standard"] },
     { name = "fastmcp" },
@@ -756,6 +757,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "alembic" },
+    { name = "cryptography", specifier = ">=50.0.2" },
     { name = "docling" },
     { name = "fastapi", extras = ["standard"] },
     { name = "fastmcp", specifier = ">=4.2.6" },

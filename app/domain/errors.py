@@ -1,7 +1,7 @@
 """What a service raises when it cannot do what was asked.
 
 Each error carries a stable ``code`` a program can branch on and a ``detail``
-a person can read. The API turns each kind into its own HTTP status.
+a person can read. The API turns each class into its own HTTP status.
 """
 
 
@@ -12,7 +12,7 @@ class DomainError(Exception):
         """Record the reason.
 
         Args:
-            code: A stable, machine-readable name for the reason.
+            code: A stable, machine-readable name for the reason, in upper case.
             detail: One sentence for a person.
         """
         super().__init__(detail)
@@ -24,8 +24,10 @@ class NotFoundError(DomainError):
     """The thing named in the request does not exist for this caller."""
 
     def __init__(self, what: str) -> None:
-        """Name the kind of thing that is missing, such as ``experience``."""
-        super().__init__(f"{what}_not_found", f"No such {what.replace('_', ' ')}.")
+        """Name what is missing, in lower case, such as ``experience``."""
+        super().__init__(
+            f"{what.upper()}_NOT_FOUND", f"No such {what.replace('_', ' ')}."
+        )
 
 
 class RefusedError(DomainError):
@@ -38,3 +40,7 @@ class TooLargeError(RefusedError):
 
 class UnsupportedTypeError(RefusedError):
     """An upload is not one of the accepted file types."""
+
+
+class PreconditionFailedError(DomainError):
+    """The thing is not in the state the request needs it to be in."""
