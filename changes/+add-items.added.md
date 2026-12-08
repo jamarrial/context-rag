@@ -1,1 +1,1 @@
-You can upload a PDF, DOCX, Markdown or text file to an experience. The application reads it, describes it in a profile and makes its text searchable, and you follow the work through an operation. See [Add documents to an experience](../use/add-items.md).
+You can upload a PDF, DOCX, Markdown or text file to an experience. The application reads it, describes it in a profile and makes its text searchable, and you follow the work through an operation whose result is the item. See [Add documents to an experience](../use/add-items.md).

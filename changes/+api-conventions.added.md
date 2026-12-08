@@ -1,0 +1,1 @@
+The API uses one set of conventions throughout: camelCase field names, upper-case values for fixed sets, lists that page with `maxPageSize` and `pageToken`, long work returned as an operation, and deletion that can be undone for an experience. See [Create an experience](../use/create-experience.md).

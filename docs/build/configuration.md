@@ -59,6 +59,6 @@ The current aliases are listed in [Model aliases](../reference/models.md).
 
 ## Limits
 
-The largest upload, the most pages in a PDF, how much of a document the profiling model is sent, how often it is retried, and how deep a search looks are fields with defaults in `app/domain/limits.py`. Change a default there.
+The largest upload, the most pages in a PDF, how much of a document the profiling model is sent, how often it is retried, how deep a search looks, how many results a list returns and how long a page token works are fields with defaults in `app/domain/limits.py`. Change a default there.
 
 The most tokens a chunk may hold is `max_chunk_tokens` in the `[retrieval]` table of `app/llm/models.toml`, beside the embedder it depends on. Chunks already stored keep the size they were made with.

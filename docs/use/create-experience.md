@@ -32,22 +32,23 @@ There is no sign-in. Anyone who can reach the API can do this, and acts as the o
 
 ## Steps
 
-1. Send the kind of instance to the experiences route.
+1. Send the kind of instance to the experiences route. Field names are camelCase.
 
    ```
-   curl -X POST http://127.0.0.1:8000/v1/orgs/default/experiences \
+   curl -X POST http://127.0.0.1:8000/v1/organizations/default/experiences \
      -H 'content-type: application/json' \
-     -d '{"experience_type": "loan_application"}'
+     -d '{"experienceType": "loan_application"}'
    ```
 
    The answer has the status 201 and the new experience:
 
    ```
    {
-     "id": "ecfc2e45-21bc-4fc4-b63c-5a49d589f9e1",
-     "experience_type": "loan_application",
-     "status": "active",
-     "created_at": "2026-12-06T04:39:19.987833Z"
+     "id": "8f7d9203-8945-481a-a88d-5a99d948c689",
+     "experienceType": "loan_application",
+     "deleted": false,
+     "createTime": "2026-12-08T00:34:57.969394Z",
+     "deleteTime": null
    }
    ```
 
@@ -58,21 +59,33 @@ There is no sign-in. Anyone who can reach the API can do this, and acts as the o
 | Field | Meaning |
 | --- | --- |
 | `id` | The id the other routes take in their path |
-| `experience_type` | The kind of instance you gave |
-| `status` | Always `active`. A deleted experience is not returned by any route |
-| `created_at` | When it was created |
+| `experienceType` | The kind of instance you gave |
+| `deleted` | `false`, until you delete the experience |
+| `createTime` | When it was created |
+| `deleteTime` | When it was deleted. `null` while it is not deleted |
 
-### Read, list and delete
+### Read and list
 
 | To | Send | You get |
 | --- | --- | --- |
-| Read one experience | `GET /v1/orgs/default/experiences/{id}` | The experience |
-| List experiences | `GET /v1/orgs/default/experiences` | A page of experiences, newest first |
-| Delete one experience | `DELETE /v1/orgs/default/experiences/{id}` | Status 204 and an empty answer |
+| Read one experience | `GET /v1/organizations/default/experiences/{id}` | The experience, deleted or not |
+| List experiences | `GET /v1/organizations/default/experiences` | A page of experiences, newest first |
 
-A list returns 20 experiences unless you give `page_size`, which may be 1 to 100. When more remain, the answer has a `next_page_token`. Send it back as `page_token` to get the next page. On the last page `next_page_token` is `null`.
+A list answers with `results` and `nextPageToken`.
 
-A deleted experience leaves every list. Every later request that names it answers 404. See [What happens to your data](#what-happens-to-your-data) for what stays stored.
+- **`maxPageSize`** is the most experiences one page may hold. Leave it out, or send 0, for 20. A number over 100 is read as 100.
+- **`nextPageToken`** is `null` on the last page. Otherwise send it back as `pageToken` to get the next page. A page can hold fewer results than you asked for, so stop when the token is `null`.
+- **A token stops working** an hour after it was made, and when the application restarts. Start again from the first page.
+- **`includeDeleted=true`** also lists deleted experiences.
+
+### Delete and undelete
+
+| To | Send | You get |
+| --- | --- | --- |
+| Delete one experience | `DELETE /v1/organizations/default/experiences/{id}` | Status 200 and the experience, with `deleted` `true` and a `deleteTime` |
+| Undelete it | `POST /v1/organizations/default/experiences/{id}:undelete` | Status 200 and the experience, with `deleted` `false` |
+
+A deleted experience leaves the list. You can still read it by its id. Its items, their profiles, uploads to it and searches in it answer 404 until you undelete it. Nothing is removed: after an undelete, its items are there as before.
 
 ## If something goes wrong
 
@@ -80,13 +93,15 @@ Every error is a JSON document with a `status`, a `detail` for a person and a `c
 
 | Status and `code` | Cause | Fix |
 | --- | --- | --- |
-| 422 `invalid_request` | The request is not valid. `errors` lists each fault, such as `body.experience_type` | Correct the field each entry names |
-| 404 `organization_not_found` | The path names an organization other than `default` | Use `default` |
-| 404 `experience_not_found` | No experience has that id, or it has been deleted | Check the id |
-| 400 `invalid_page_token` | `page_token` is not a `next_page_token` this API returned | Leave `page_token` out to start from the first page |
-| 404 `not_found` | The path is not one the API has | Check the path |
-| 405 `method_not_allowed` | The path exists and does not take that method | Check the method |
-| 500 `internal_error` | The application failed. The answer says no more | Read the API's output where it runs |
+| 422 `INVALID_REQUEST` | The request is not valid. `errors` lists each fault, such as `body.experienceType`. A field named in snake_case, such as `experience_type`, counts as missing | Correct the field each entry names |
+| 404 `ORGANIZATION_NOT_FOUND` | The path names an organization other than `default` | Use `default` |
+| 404 `EXPERIENCE_NOT_FOUND` | No experience has that id | Check the id |
+| 412 `EXPERIENCE_ALREADY_DELETED` | You deleted an experience that is already deleted | Nothing. It is deleted |
+| 412 `EXPERIENCE_NOT_DELETED` | You undeleted an experience that is not deleted | Nothing. It is not deleted |
+| 400 `INVALID_PAGE_TOKEN` | `pageToken` is not a `nextPageToken` this API returned, or it is more than an hour old, or the application has restarted since | Leave `pageToken` out to start from the first page |
+| 404 `NOT_FOUND` | The path is not one the API has | Check the path |
+| 405 `METHOD_NOT_ALLOWED` | The path exists and does not take that method | Check the method |
+| 500 `INTERNAL_ERROR` | The application failed. The answer says no more | Read the API's output where it runs |
 
 ## Do it through the API
 
@@ -94,6 +109,6 @@ Every step on this page is an API request. With the application running, `http:/
 
 ## What happens to your data
 
-- **Stored:** the experience's id, its kind, its status and when it was created, in the application's database.
+- **Stored:** the experience's id, its kind, whether and when it was deleted, and when it was created, in the application's database.
 - **Sent to an AI provider:** nothing.
-- **After you delete an experience:** its row is marked deleted and kept. Its documents, their text and their uploaded files stay stored. Nothing removes them yet.
+- **After you delete an experience:** its row is marked deleted and kept. Its documents, their text and their uploaded files stay stored, and an undelete makes them reachable again. Nothing removes them for good.

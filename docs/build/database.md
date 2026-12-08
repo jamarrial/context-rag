@@ -23,7 +23,9 @@ One PostgreSQL server runs in the `rag-postgres` container and holds three datab
 | `mlflow` | Traces and experiment records | MLflow itself |
 | `rag_test` | Nothing between test runs. Each run of `uv run pytest` drops it, creates it and applies every migration | The tests, in `tests/conftest.py` |
 
-The tables of `rag` are defined in `app/db/models.py`. Every table but `organization` has an `org_id` column. The second migration creates one organization, whose slug is `default`, and one user.
+The tables of `rag` are defined in `app/db/models.py`. Every table but `organization` has an `org_id` column. The second migration creates one organization, whose slug is `default`, and one user. The slug is the organization's identifier in a route and never changes.
+
+A column has the name its field has in the API, in snake_case: the API's `createTime` is the column `create_time`. A column that holds one of a fixed set of values holds it in upper case, under a check constraint.
 
 ## Running the tests
 

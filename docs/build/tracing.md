@@ -36,7 +36,7 @@ The inputs of `gateway_call` hold the alias, its candidates and the text of the 
 
 If the MLflow server cannot be reached when the API starts, the API runs without traces. [Troubleshooting](troubleshooting.md#model-calls-are-not-traced) has the message and the fix.
 
-The model that answered is on the item's profile, as `profiled_by`.
+The model that answered is on the item's profile, as `profiledBy`.
 
 ## Reading the timings
 

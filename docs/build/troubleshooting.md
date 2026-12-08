@@ -68,9 +68,9 @@ Each entry gives what you see, its cause and the fix.
 
 **Fix:** connect to the network, free disk space, then run `uv run poe models` again.
 
-## A PDF upload fails with `models_missing`
+## A PDF upload fails with `MODELS_MISSING`
 
-**You see:** an operation with the status `failed` and the error code `models_missing`. The API's output has the line `The models that read a PDF are not downloaded.`
+**You see:** an operation that is `done`, whose `metadata.state` is `FAILED` and whose `result.code` is `MODELS_MISSING`. The API's output has the line `The models that read a PDF are not downloaded.`
 
 **Cause:** the two models that read a PDF are not in the Hugging Face cache, and the Hub cannot be reached.
 
